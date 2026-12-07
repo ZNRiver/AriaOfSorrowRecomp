@@ -59,9 +59,11 @@ Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, bui
   - **Filtering**: Crisp nearest-neighbor pixel art (default) or smooth linear filtering.
   - **Window Modes**: Windowed, Borderless Fullscreen (`F11`), and Fullscreen with VSync and smooth 60Hz pacing.
   - **Native GBA APU Audio**: Cycle-locked audio with Master Volume and Mute controls.
-- **Native Host & WebAssembly (WASM) Target Switcher**
-  - Switch targets strictly between the **current host OS** (`Windows (Native)` on Windows, `Linux (Native)` on Linux — no cross-OS Windows ↔ Linux targeting for maximum compatibility) and **WebAssembly (`WASM`)**.
-  - **WASM builds** omit the launcher completely and boot directly into the game with only the **`F1` Settings** overlay.
+- **Native Host, WebAssembly (WASM) & Android APK Support**
+  - **Desktop & WASM**: Switch targets strictly between the **current host OS** (`Windows (Native)` on Windows, `Linux (Native)` on Linux) and **WebAssembly (`WASM`)** (WASM omits the launcher and keeps only the **`F1` Settings** overlay).
+  - **Android APK (`android/`)**: Full Gradle + NDK + OpenGL ES 3.0 project with custom Soma Cruz icons, immersive fullscreen, Bluetooth/USB controller support, and **SotN Mobile-style adaptive touch controls** (virtual touch buttons appear automatically when no controller is connected and hide automatically when a gamepad is detected; the Controls menu adapts accordingly).
+- **One-Command Toolchain Setup (`setup.py`)**
+  - Run `python setup.py` to auto-detect your OS (Windows / Linux / macOS) and install Native C++20 Build Tools, Emscripten SDK (WASM), and JDK 17 + Android SDK/NDK (`--check`, `--native`, `--wasm`, `--android`, `--all`).
 
 ---
 

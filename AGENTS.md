@@ -18,6 +18,9 @@ This project is a **Castlevania: Aria of Sorrow (GBA)** static recompilation bui
 | `src/ui/theme.hpp` / `.cpp` | **Aria of Sorrow** palette (`ThemeColors::AriaOfSorrow()`: Midnight Eclipse Navy `#090E1B`, Lunar Ice-Blue `#7EB5E8`, Deep Eclipse Sapphire `#2B527A`, Spectral Soul Wisps) + Serif/CJK font loader. |
 | `src/ui/effects.hpp` / `.cpp` | Full-bleed aspect-cover Ayami Kojima Aria of Sorrow artwork, mouse parallax, dark vignette, and particles (`Embers` / Spectral Soul Wisps, `Dust`, `Snow`, `None`). |
 | `src/ui/widgets.hpp` / `.cpp` | Custom widgets (`OrnateButton`, `TopCornerIconButton`, `UpwardLanguageDropdown`, `GoldTabButton`, `GoldProgressBar`, `RenderToastNotification`). |
+| `src/ui/touch_controls.hpp` / `.cpp` | SotN Mobile-style adaptive virtual touch controls (Eclipse D-Pad ring, GBA A/B/L/R buttons, MAP/START/MENU pills). Auto-hides when a Bluetooth/USB gamepad is connected. |
+| `android/` | Complete Android APK Gradle + NDK project (`com.znriver.ariaofsorrow`, OpenGL ES 3.0, Soma Cruz icons in `res/mipmap-*/`, controller + touch support). |
+| `setup.py` | Cross-platform Python toolchain installer (`--check`, `--native`, `--wasm`, `--android`, `--all`) for Windows, Linux, and macOS. |
 | `src/ui/screens/launcher_screen.cpp` | Main launcher/extractor screen (`Select File` -> `Extract` -> auto-launch). |
 | `src/ui/screens/settings_modal.cpp` | Modal overlay (`F1`) with **Controls**, **Graphics**, **Audio**, and **General** tabs (including Reset Game & Return to Launcher). |
 | `recompiler/` | Built-in ARM/Thumb -> x86_64 static recompiler (`rom_analyzer.cpp`, `arm_thumb_to_x64.cpp`). |

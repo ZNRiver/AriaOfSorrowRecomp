@@ -34,3 +34,5 @@ This project is a **Castlevania: Aria of Sorrow (GBA)** static recompilation bui
 - **Change or add visual effects:** Edit `BackgroundEffectType` in `src/core/config.hpp` and `src/ui/effects.cpp`.
 - **Add or edit languages:** Add or edit JSON files in `assets/locales/*.json`.
 - **Modify GBA controls / hotkeys:** Edit defaults in `src/core/config.cpp`, action list in `src/input/input_manager.cpp`, and keypad mapping in `RecompHooks::PollGbaKeypad()` (`src/core/recomp_hooks.cpp`).
+- **Graphics Backend (`GraphicsConfig::backend`):** Platform-aware selector in Settings -> Graphics (`OpenGL`, `Vulkan`, `DirectX 11`, `DirectX 12` on Windows; `OpenGL` and `Vulkan` only on Linux/macOS via `#ifdef _WIN32`).
+- **Recompile Target (`AppConfig::target`):** Switches strictly between the **current host OS** (`NativeHost`) and **WebAssembly (`Wasm`)** (no Windows ↔ Linux cross-targeting). WASM builds omit the launcher and include only the game + `F1` Settings menu.

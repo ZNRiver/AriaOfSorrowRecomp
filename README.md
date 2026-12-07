@@ -17,8 +17,8 @@ Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, bui
 
 ## Screenshots
 
-### Gothic Launcher & Built-in Static Recompiler
-*Ayami Kojima key art, Solar Eclipse Lunar Silver & Ice-Blue theme, drifting spectral soul wisps, automatic OS language detection, and one-click `.gba` ROM extraction & recompilation.*
+### Gothic Launcher, Target Switcher & Built-in Static Recompiler
+*Ayami Kojima key art, Solar Eclipse Lunar Silver & Ice-Blue theme, drifting spectral soul wisps, automatic OS language detection, one-click `.gba` ROM extraction & recompilation, and a Recompile Target switcher (`Current OS Native` ↔ `WebAssembly (WASM)`).*
 
 ![AriaOfSorrowRecomp Launcher](docs/screenshots/launcher.png)
 
@@ -28,9 +28,14 @@ Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, bui
 ![AriaOfSorrowRecomp Gameplay](docs/screenshots/gameplay.png)
 
 ### In-Game Settings & Controller Configuration (`F1`)
-*Matching Eclipse-Blue modal overlay with live `SDL_GameController` detection, interactive Keyboard & Gamepad rebinding, analog stick deadzone & D-Pad emulation, vibration test, graphics & aspect ratio options, audio volume, and language switching.*
+*Matching Eclipse-Blue modal overlay with live `SDL_GameController` detection, interactive Keyboard & Gamepad rebinding, analog stick deadzone & D-Pad emulation, vibration test, and language switching.*
 
 ![AriaOfSorrowRecomp Settings](docs/screenshots/settings.png)
+
+### Platform-Aware Graphics Backend & Video Options
+*Switch between **OpenGL**, **Vulkan**, **DirectX 11**, and **DirectX 12** on Windows (on Linux/macOS, DX11 and DX12 are automatically hidden, showing only **OpenGL** and **Vulkan**), plus GBA Aspect Ratio, Pixel-Perfect/Linear filtering, VSync, and background effects.*
+
+![AriaOfSorrowRecomp Graphics Settings](docs/screenshots/graphics.png)
 
 ---
 
@@ -48,11 +53,15 @@ Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, bui
   - Interactive live rebinding for every GBA button, Left Stick as D-Pad, configurable deadzone, and haptic rumble test.
 - **Automatic OS Language Detection (7 Languages)**
   - Automatically detects your PC's system language on first run (`Português (BR)`, `English`, `Deutsch`, `Español`, `Français`, `Italiano`, `日本語`), with instant live switching via the upward-opening language dropdown or Settings menu.
-- **Video & Audio**
+- **Platform-Aware Graphics Backends & Video Options**
+  - **Graphics Backend**: `OpenGL`, `Vulkan`, `DirectX 11`, and `DirectX 12` on Windows (`DirectX 11` and `DirectX 12` are automatically excluded on Linux/macOS).
   - **Aspect Ratio**: `Fit (3:2 Original)`, `Integer Scale (Pixel Perfect)`, or `Stretch`.
   - **Filtering**: Crisp nearest-neighbor pixel art (default) or smooth linear filtering.
   - **Window Modes**: Windowed, Borderless Fullscreen (`F11`), and Fullscreen with VSync and smooth 60Hz pacing.
   - **Native GBA APU Audio**: Cycle-locked audio with Master Volume and Mute controls.
+- **Native Host & WebAssembly (WASM) Target Switcher**
+  - Switch targets strictly between the **current host OS** (`Windows (Native)` on Windows, `Linux (Native)` on Linux — no cross-OS Windows ↔ Linux targeting for maximum compatibility) and **WebAssembly (`WASM`)**.
+  - **WASM builds** omit the launcher completely and boot directly into the game with only the **`F1` Settings** overlay.
 
 ---
 

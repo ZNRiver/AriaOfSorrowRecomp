@@ -1,4 +1,4 @@
-name: Build & Release (Windows & Linux x64)
+name: Build & Release (Windows, Linux & Android APK)
 
 on:
   push:
@@ -105,3 +105,41 @@ jobs:
         with:
           name: AriaOfSorrowRecomp-linux-x64
           path: dist/AriaOfSorrowRecomp-linux-x64.tar.gz
+
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Install Android NDK & CMake 3.22.1
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
+
+      - name: Build Android APK (arm64-v8a & armeabi-v7a)
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Package Android APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/AriaOfSorrowRecomp-android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AriaOfSorrowRecomp-android-apk
+          path: dist/AriaOfSorrowRecomp-android.apk

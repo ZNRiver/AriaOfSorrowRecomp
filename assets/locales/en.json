@@ -80,6 +80,8 @@
     "settings.general.extracted_path": "Recompiled Data Directory",
     "settings.general.import_save": "Import Save (.sav)",
     "settings.general.wasm_note": "WASM target includes only the F1 Settings menu (no launcher).",
+    "settings.general.wasm_save_title": "Save Notice (WebAssembly / Browser)",
+    "settings.general.wasm_save_notice": "In browser (WASM) builds, saves live in temporary tab memory. Use the in-game Save Rooms and back up/export your .sav before closing the tab (or play the native Windows/Linux/Android build for automatic persistent saves in Documents).",
     "settings.general.reset_all": "Reset All Settings",
 
     "input.action.up": "D-Pad Up",

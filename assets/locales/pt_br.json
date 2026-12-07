@@ -80,6 +80,8 @@
     "settings.general.extracted_path": "Pasta de Dados Recompilados",
     "settings.general.import_save": "Importar Save (.sav)",
     "settings.general.wasm_note": "O alvo WASM inclui apenas o menu F1 (sem launcher).",
+    "settings.general.wasm_save_title": "Aviso de Save (WebAssembly / Navegador)",
+    "settings.general.wasm_save_notice": "No navegador (WASM), o save fica na memória temporária da aba. Salve nas Salas de Save do jogo e faça backup/exporte seu arquivo .sav antes de fechar a aba (ou jogue na versão nativa Windows/Linux/Android para salvamento automático em Documents).",
     "settings.general.reset_all": "Restaurar Tudo",
 
     "input.action.up": "D-Pad Cima",

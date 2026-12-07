@@ -13,6 +13,8 @@ using json = nlohmann::json;
 const char* AppConfig::GetNativeHostLabel() {
 #ifdef _WIN32
     return "Windows (Native)";
+#elif defined(__ANDROID__)
+    return "Android (Native)";
 #elif defined(__APPLE__)
     return "macOS (Native)";
 #else

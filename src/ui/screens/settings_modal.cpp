@@ -480,7 +480,22 @@ void SettingsModal::RenderGeneralTab(
     }
     if (config.target == RecompTarget::Wasm) {
         ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.general.wasm_note"));
+        ImGui::Spacing();
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.17f, 0.28f, 0.72f));
+        ImGui::BeginChild("##WasmSaveNotice", ImVec2(0.0f, 76.0f), true);
+        ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.general.wasm_save_title"));
+        ImGui::TextWrapped("%s", loc.Tr("settings.general.wasm_save_notice"));
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
     }
+#else
+    ImGui::Spacing();
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.17f, 0.28f, 0.72f));
+    ImGui::BeginChild("##WasmSaveNotice", ImVec2(0.0f, 82.0f), true);
+    ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.general.wasm_save_title"));
+    ImGui::TextWrapped("%s", loc.Tr("settings.general.wasm_save_notice"));
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 #endif
 
     if (hooks.IsGameRunning()) {

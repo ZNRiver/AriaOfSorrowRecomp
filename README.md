@@ -44,7 +44,7 @@ Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, bui
 - **Unified GUI-First Workflow (No CLI Needed)**
   - Launch `AriaOfSorrowRecomp.exe`, pick your own *Castlevania: Aria of Sorrow* `.gba` ROM (supports Unicode/accented filenames like `Ária da Tristeza...`), and click **Extract**.
   - The built-in **ARM/Thumb → x86_64** static recompiler analyzes control flow, compiles native x86_64 machine code into `extracted/aria_of_sorrow.aot`, and **automatically launches the game**.
-  - Subsequent launches go straight into the game with automatic native SRAM saving (`extracted/aria_of_sorrow.sav`).
+  - Subsequent launches go straight into the game with automatic persistent SRAM saving in a safe user folder (`Documents/AriaOfSorrowRecomp/saves/aria_of_sorrow.sav` on Windows & Android).
 - **Authentic *Aria of Sorrow* Visual Identity**
   - Solar Eclipse Midnight Navy (`#090E1B`), Lunar Ice-Blue/Silver (`#7EB5E8`), and Deep Eclipse Sapphire (`#2B527A`) palette.
   - Configurable background effects (`Spectral Soul Wisps`, `Castle Dust`, `Lunar Snow`, `None`), vignette darkness, and subtle mouse parallax.
@@ -59,11 +59,17 @@ Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, bui
   - **Filtering**: Crisp nearest-neighbor pixel art (default) or smooth linear filtering.
   - **Window Modes**: Windowed, Borderless Fullscreen (`F11`), and Fullscreen with VSync and smooth 60Hz pacing.
   - **Native GBA APU Audio**: Cycle-locked audio with Master Volume and Mute controls.
-- **Native Host, WebAssembly (WASM) & Android APK Support**
-  - **Desktop & WASM**: Switch targets strictly between the **current host OS** (`Windows (Native)` on Windows, `Linux (Native)` on Linux) and **WebAssembly (`WASM`)** (WASM omits the launcher and keeps only the **`F1` Settings** overlay).
-  - **Android APK (`android/`)**: Full Gradle + NDK + OpenGL ES 3.0 project with custom Soma Cruz icons, immersive fullscreen, Bluetooth/USB controller support, and **SotN Mobile-style adaptive touch controls** (virtual touch buttons appear automatically when no controller is connected and hide automatically when a gamepad is detected; the Controls menu adapts accordingly).
-- **One-Command Toolchain Setup (`setup.py`)**
-  - Run `python setup.py` to auto-detect your OS (Windows / Linux / macOS) and install Native C++20 Build Tools, Emscripten SDK (WASM), and JDK 17 + Android SDK/NDK (`--check`, `--native`, `--wasm`, `--android`, `--all`).
+- **Native Host, Android APK & WebAssembly (WASM) Support**
+  - **Desktop & WASM**: Switch targets strictly between the **current host OS** (`Windows (Native)`, `Linux (Native)`, `Android (Native)`) and **WebAssembly (`WASM`)** (WASM omits the launcher, keeps only the **`F1` Settings** overlay, and displays a clear browser save notice).
+  - **Android APK (`android/`, package `org.ariaofsorrow.recomp`)**:
+    - Landscape / tablet edge-to-edge fullscreen with gothic castle-stone sidebars framing the 3:2 GBA viewport and custom Soma Cruz icons.
+    - Native Android Storage Access Framework (`ACTION_OPEN_DOCUMENT`) file picker to load `.gba` ROMs directly from any folder.
+    - Native SDL2 GBA APU audio, Bluetooth/USB controller hot-plugging, and **customizable classic GBA + SotN-ergonomics touch controls** (spaced 60° cardinal D-Pad, tilted `B`/`A` buttons, `L`/`R`/`SELECT`/`START` pills, plus live size, D-Pad scale, A/B scale, opacity, margin, and vertical position sliders in Settings → Controls).
+- **Safe Persistent Saves (Never Lost on Update or Uninstall)**
+  - **Windows:** `Documents\AriaOfSorrowRecomp\saves\aria_of_sorrow.sav`
+  - **Android:** Auto-mirrored to public `Documents/AriaOfSorrowRecomp/saves/aria_of_sorrow.sav` via MediaStore (survives full APK uninstall), plus one-tap **Import Save (.sav)** in Settings → General.
+  - **Linux / macOS:** `~/.local/share/AriaOfSorrowRecomp/saves/` and `~/Library/Application Support/AriaOfSorrowRecomp/saves/`.
+  - **WASM (Browser):** Displays an in-menu reminder to back up your `.sav` before closing the browser tab.
 
 ---
 

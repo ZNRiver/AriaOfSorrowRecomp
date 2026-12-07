@@ -1,6 +1,7 @@
 #include "core/recomp_hooks.hpp"
 #include "core/game_identity.hpp"
 #include "input/input_manager.hpp"
+#include "platform/file_dialog.hpp"
 
 #include "aot_loader.h"
 #include "arm_thumb_codegen.h"
@@ -260,7 +261,19 @@ bool RecompHooks::LaunchGame(const AppConfig& config) {
         return false;
     }
 
-    sramPath_ = (fs::path(config.extractedDataPath) / GameIdentity::SramFilename).string();
+    // Store SRAM saves in a persistent, user-safe directory (Documents/AriaOfSorrowRecomp/saves on Windows,
+    // external app storage saves/ on Android) and auto-migrate any legacy save from extracted/
+    fs::path safeSaveDir = PathFromUtf8(GetSafeSaveDirectory(GameIdentity::AppName));
+    fs::path safeSramPath = safeSaveDir / GameIdentity::SramFilename;
+    fs::path legacySramPath = PathFromUtf8(config.extractedDataPath) / GameIdentity::SramFilename;
+    {
+        std::error_code ec;
+        fs::create_directories(safeSaveDir, ec);
+        if (!fs::exists(safeSramPath, ec) && fs::exists(legacySramPath, ec)) {
+            fs::copy_file(legacySramPath, safeSramPath, fs::copy_options::skip_existing, ec);
+        }
+    }
+    sramPath_ = PathToUtf8(safeSramPath);
     bus_.AttachRom(romPtr, romSize);
     bus_.LoadSram(sramPath_);
     cpu_.Reset();

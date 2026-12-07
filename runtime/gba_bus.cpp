@@ -2,6 +2,7 @@
 #include "gba_cpu.h"
 
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 
 namespace gba {
@@ -64,7 +65,8 @@ bool GbaBus::HasPendingIrq() const {
 }
 
 bool GbaBus::LoadSram(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::filesystem::path p(std::u8string_view(reinterpret_cast<const char8_t*>(path.data()), path.size()));
+    std::ifstream in(p, std::ios::binary);
     if (!in.is_open()) {
         sram.fill(0xFF);
         return false;
@@ -76,7 +78,8 @@ bool GbaBus::LoadSram(const std::string& path) {
 }
 
 bool GbaBus::SaveSram(const std::string& path) const {
-    std::ofstream out(path, std::ios::binary);
+    std::filesystem::path p(std::u8string_view(reinterpret_cast<const char8_t*>(path.data()), path.size()));
+    std::ofstream out(p, std::ios::binary);
     if (!out.is_open()) return false;
     out.write(reinterpret_cast<const char*>(sram.data()), static_cast<std::streamsize>(sram.size()));
     return true;

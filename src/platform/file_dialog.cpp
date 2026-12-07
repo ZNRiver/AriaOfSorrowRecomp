@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <commdlg.h>
+#include <shlobj.h>
 #include <vector>
 #elif defined(__ANDROID__)
 #include <SDL.h>
@@ -10,7 +11,9 @@
 #else
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 #endif
+#include <filesystem>
 
 namespace aos {
 
@@ -146,5 +149,55 @@ std::optional<std::string> OpenNativeFileDialog(
 }
 
 #endif
+
+std::string GetSafeSaveDirectory(const std::string& appFolderName) {
+    namespace fs = std::filesystem;
+    std::string baseDir;
+
+#ifdef _WIN32
+    PWSTR docsPath = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docsPath)) && docsPath) {
+        baseDir = WideToUtf8(std::wstring(docsPath));
+        CoTaskMemFree(docsPath);
+    }
+    if (baseDir.empty()) {
+        if (const char* prof = std::getenv("USERPROFILE")) {
+            baseDir = std::string(prof) + "/Documents";
+        } else {
+            baseDir = ".";
+        }
+    }
+    fs::path dir = fs::path(std::u8string_view(reinterpret_cast<const char8_t*>(baseDir.data()), baseDir.size()))
+                 / appFolderName / "saves";
+#elif defined(__ANDROID__)
+    const char* ext = SDL_AndroidGetExternalStoragePath();
+    if (ext && ext[0] != '\0') {
+        baseDir = ext;
+    } else if (const char* internal = SDL_AndroidGetInternalStoragePath()) {
+        baseDir = internal;
+    } else {
+        baseDir = ".";
+    }
+    fs::path dir = fs::path(baseDir) / "saves";
+#elif defined(__APPLE__)
+    const char* home = std::getenv("HOME");
+    baseDir = (home && home[0] != '\0') ? std::string(home) : ".";
+    fs::path dir = fs::path(baseDir) / "Library" / "Application Support" / appFolderName / "saves";
+#else
+    const char* xdg = std::getenv("XDG_DATA_HOME");
+    if (xdg && xdg[0] != '\0') {
+        baseDir = xdg;
+    } else {
+        const char* home = std::getenv("HOME");
+        baseDir = (home && home[0] != '\0') ? (std::string(home) + "/.local/share") : ".";
+    }
+    fs::path dir = fs::path(baseDir) / appFolderName / "saves";
+#endif
+
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    auto u8 = dir.u8string();
+    return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
+}
 
 } // namespace aos

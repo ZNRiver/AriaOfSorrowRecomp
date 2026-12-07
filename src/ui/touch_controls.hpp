@@ -23,6 +23,10 @@ struct TouchButtonDef {
 class TouchControls {
 public:
     void ProcessEvent(const SDL_Event& event);
+    void Clear() {
+        fingers_.clear();
+        settingsButtonWasPressed_ = false;
+    }
     static bool ShouldShow(const InputConfig& cfg, bool hasController);
 
     // Returns true if the mobile top-bar MENU button was tapped.

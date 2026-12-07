@@ -130,6 +130,11 @@ void Theme::ApplyImGuiStyle() const {
     style.WindowPadding     = ImVec2(24.0f, 20.0f);
     style.FramePadding      = ImVec2(14.0f, 10.0f);
     style.ItemSpacing       = ImVec2(14.0f, 12.0f);
+#ifdef __ANDROID__
+    style.ScrollbarSize     = 22.0f;
+    style.GrabMinSize       = 22.0f;
+    style.TouchExtraPadding = ImVec2(6.0f, 6.0f);
+#endif
 
     auto& col = style.Colors;
     col[ImGuiCol_Text]                 = colors_.textPrimary;

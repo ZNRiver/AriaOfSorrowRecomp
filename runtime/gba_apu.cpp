@@ -73,13 +73,20 @@ bool GbaApu::InitAudioOutput() {
         nextWaveBuf_ = (nextWaveBuf_ + 1) % kNumWaveBuffers;
     }
     return true;
-#elif defined(__EMSCRIPTEN__) || defined(__linux__)
+#elif defined(__EMSCRIPTEN__) || defined(__linux__) || defined(__ANDROID__)
     if (waveBufs_) return true;
+    if (!SDL_WasInit(SDL_INIT_AUDIO)) {
+        SDL_InitSubSystem(SDL_INIT_AUDIO);
+    }
     SDL_AudioSpec want{}, have{};
     want.freq = kSampleRate;
     want.format = AUDIO_S16SYS;
     want.channels = 2;
+#ifdef __ANDROID__
+    want.samples = kSamplesPerBuffer * 2;
+#else
     want.samples = kSamplesPerBuffer;
+#endif
     SDL_AudioDeviceID dev = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
     if (dev == 0) return false;
     waveBufs_ = new WaveBuf{};
@@ -107,9 +114,12 @@ void GbaApu::ShutdownAudioOutput() {
     }
     waveOutClose(hwo);
     hWaveOut_ = nullptr;
-#elif defined(__EMSCRIPTEN__) || defined(__linux__)
+#elif defined(__EMSCRIPTEN__) || defined(__linux__) || defined(__ANDROID__)
     if (waveBufs_) {
-        if (waveBufs_->sdlAudioDev) SDL_CloseAudioDevice(waveBufs_->sdlAudioDev);
+        if (waveBufs_->sdlAudioDev) {
+            SDL_ClearQueuedAudio(waveBufs_->sdlAudioDev);
+            SDL_CloseAudioDevice(waveBufs_->sdlAudioDev);
+        }
         delete waveBufs_;
         waveBufs_ = nullptr;
     }
@@ -148,7 +158,7 @@ void GbaApu::OnPaused() {
             nextWaveBuf_ = (nextWaveBuf_ + 1) % kNumWaveBuffers;
         }
     }
-#elif defined(__EMSCRIPTEN__) || defined(__linux__)
+#elif defined(__EMSCRIPTEN__) || defined(__linux__) || defined(__ANDROID__)
     if (waveBufs_ && waveBufs_->sdlAudioDev) {
         if (SDL_GetQueuedAudioSize(waveBufs_->sdlAudioDev) < kSamplesPerBuffer * 4) {
             std::array<int16_t, kSamplesPerBuffer * 2> silence{};
@@ -209,7 +219,7 @@ int GbaApu::CountQueuedBuffers() const {
         }
     }
     return q;
-#elif defined(__EMSCRIPTEN__) || defined(__linux__)
+#elif defined(__EMSCRIPTEN__) || defined(__linux__) || defined(__ANDROID__)
     if (!waveBufs_ || !waveBufs_->sdlAudioDev) return 0;
     Uint32 bytes = SDL_GetQueuedAudioSize(waveBufs_->sdlAudioDev);
     return static_cast<int>(bytes / (kSamplesPerBuffer * 2 * sizeof(int16_t)));
@@ -308,7 +318,7 @@ void GbaApu::PumpAudio() {
         waveOutWrite(hwo, &wb.hdr, sizeof(WAVEHDR));
         nextWaveBuf_ = (nextWaveBuf_ + 1) % kNumWaveBuffers;
     }
-#elif defined(__EMSCRIPTEN__) || defined(__linux__)
+#elif defined(__EMSCRIPTEN__) || defined(__linux__) || defined(__ANDROID__)
     if (!waveBufs_ || !waveBufs_->sdlAudioDev) {
         if (staging_.size() > kSamplesPerBuffer * 8) staging_.clear();
         return;

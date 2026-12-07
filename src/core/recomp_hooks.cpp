@@ -374,6 +374,52 @@ void RecompHooks::RenderGame(
     }
 
     drawList->AddImage(framebufferTex_.ImGuiId(), imgMin, imgMax);
+
+    // Aria of Sorrow Lunar Eclipse Castle Stone sidebars on widescreen/tablet displays
+    const float leftBarW  = imgMin.x - viewportPos.x;
+    const float rightBarW = vpMax.x - imgMax.x;
+    if (leftBarW > 8.0f || rightBarW > 8.0f) {
+        auto drawCastleSidebar = [&](float x0, float x1, bool isLeft) {
+            if (x1 - x0 <= 2.0f) return;
+            const float y0 = viewportPos.y;
+            const float y1 = vpMax.y;
+            const ImU32 outerCol = IM_COL32(5, 9, 18, 255);
+            const ImU32 innerCol = IM_COL32(13, 24, 44, 255);
+            drawList->AddRectFilledMultiColor(
+                ImVec2(x0, y0), ImVec2(x1, y1),
+                isLeft ? outerCol : innerCol,
+                isLeft ? innerCol : outerCol,
+                isLeft ? innerCol : outerCol,
+                isLeft ? outerCol : innerCol
+            );
+
+            // Subtle Dracula's Castle stone brick masonry pattern
+            const float brickH = std::max(28.0f, viewportSize.y * 0.065f);
+            const float brickW = brickH * 2.1f;
+            const ImU32 mortarCol = IM_COL32(4, 7, 15, 165);
+            const ImU32 bevelCol  = IM_COL32(95, 145, 200, 22);
+            drawList->PushClipRect(ImVec2(x0, y0), ImVec2(x1, y1), true);
+            int row = 0;
+            for (float y = y0; y < y1; y += brickH, ++row) {
+                drawList->AddLine(ImVec2(x0, y), ImVec2(x1, y), mortarCol, 1.5f);
+                drawList->AddLine(ImVec2(x0, y + 1.5f), ImVec2(x1, y + 1.5f), bevelCol, 1.0f);
+                float offset = (row & 1) ? (brickW * 0.5f) : 0.0f;
+                for (float x = x0 - offset; x < x1 + brickW; x += brickW) {
+                    drawList->AddLine(ImVec2(x, y), ImVec2(x, y + brickH), mortarCol, 1.5f);
+                }
+            }
+            drawList->PopClipRect();
+
+            // Ornate Lunar Silver-Blue vertical border trim framing the GBA viewport
+            const float edgeX = isLeft ? x1 : x0;
+            const float dir   = isLeft ? -1.0f : 1.0f;
+            drawList->AddLine(ImVec2(edgeX, y0), ImVec2(edgeX, y1), IM_COL32(126, 181, 232, 165), 2.0f);
+            drawList->AddLine(ImVec2(edgeX + dir * 5.0f, y0), ImVec2(edgeX + dir * 5.0f, y1), IM_COL32(72, 118, 168, 95), 1.0f);
+        };
+
+        drawCastleSidebar(viewportPos.x, imgMin.x, true);
+        drawCastleSidebar(imgMax.x, vpMax.x, false);
+    }
 }
 
 void RecompHooks::ResetGame() {

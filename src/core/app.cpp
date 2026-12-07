@@ -49,7 +49,7 @@ bool App::Initialize() {
 #endif
     config_.LoadFromFile(configPath_);
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC | SDL_INIT_TIMER) != 0) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC | SDL_INIT_TIMER) != 0) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return false;
     }
@@ -156,7 +156,9 @@ void App::ShowNotification(const std::string& message, float durationSeconds) {
 
 void App::LaunchGameWithHint() {
     if (hooks_.LaunchGame(config_)) {
+#ifndef __ANDROID__
         ShowNotification(localization_.Get("notification.f1_settings"), 6.5f);
+#endif
     }
 }
 
@@ -241,7 +243,7 @@ int App::Run() {
                 if (sc == SDL_SCANCODE_F1) {
                     settingsOpen_ = !settingsOpen_;
                     if (settingsOpen_) toastDuration_ = 0.0f;
-                } else if (sc == SDL_SCANCODE_ESCAPE) {
+                } else if (sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_AC_BACK) {
                     if (settingsOpen_) {
                         settingsOpen_ = false;
                     } else if (hooks_.IsGameRunning()) {
@@ -342,9 +344,13 @@ int App::Run() {
                     input_.HasController())) {
                 settingsOpen_ = true;
                 toastDuration_ = 0.0f;
+                touchControls_.Clear();
             }
         } else {
             input_.ClearTouchStates();
+            if (settingsOpen_) {
+                touchControls_.Clear();
+            }
         }
 
         if (settingsOpen_) {

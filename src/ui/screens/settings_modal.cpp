@@ -22,33 +22,29 @@ SettingsResult SettingsModal::Render(
     const ImVec2 vpPos  = vp->Pos;
     const ImVec2 vpSize = vp->Size;
 
-    // Fullscreen dark backdrop
-    ImGui::SetNextWindowPos(vpPos);
-    ImGui::SetNextWindowSize(vpSize);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, c.modalOverlay);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::Begin(
-        "##SettingsBackdrop",
-        nullptr,
-        ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings
+    // Fullscreen dark backdrop drawn directly on background draw list so it never steals touch focus
+    ImGui::GetBackgroundDrawList()->AddRectFilled(
+        vpPos,
+        ImVec2(vpPos.x + vpSize.x, vpPos.y + vpSize.y),
+        ImGui::ColorConvertFloat4ToU32(c.modalOverlay)
     );
-    ImGui::End();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
 
-    // Centered Aria of Sorrow Eclipse-Blue Settings Panel
-    float modalW = std::clamp(vpSize.x * 0.72f, 640.0f, 940.0f);
-    float modalH = std::clamp(vpSize.y * 0.80f, 500.0f, 700.0f);
+    // Centered Aria of Sorrow Eclipse-Blue Settings Panel (strictly bounded to viewport for mobile/tablet)
+    float maxW = std::max(320.0f, vpSize.x - 24.0f);
+    float maxH = std::max(240.0f, vpSize.y - 24.0f);
+    float modalW = std::clamp(vpSize.x * 0.84f, std::min(640.0f, maxW), std::min(940.0f, maxW));
+    float modalH = std::clamp(vpSize.y * 0.88f, std::min(500.0f, maxH), std::min(700.0f, maxH));
     ImVec2 modalPos(vpPos.x + (vpSize.x - modalW) * 0.5f, vpPos.y + (vpSize.y - modalH) * 0.5f);
 
-    ImGui::SetNextWindowPos(modalPos);
-    ImGui::SetNextWindowSize(ImVec2(modalW, modalH));
+    ImGui::SetNextWindowPos(modalPos, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(modalW, modalH), ImGuiCond_Always);
     ImGui::PushStyleColor(ImGuiCol_WindowBg, c.panelBg);
     ImGui::PushStyleColor(ImGuiCol_Border, c.goldBorder);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 9.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.8f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(28.0f, 22.0f));
+    const float padX = (modalW < 620.0f) ? 16.0f : 28.0f;
+    const float padY = (modalH < 440.0f) ? 14.0f : 22.0f;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(padX, padY));
 
     ImGuiWindowFlags modalFlags =
         ImGuiWindowFlags_NoTitleBar |
@@ -62,7 +58,7 @@ SettingsResult SettingsModal::Render(
         ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.title"));
         ImGui::PopFont();
 
-        ImGui::SameLine(modalW - 28.0f - 38.0f);
+        ImGui::SameLine(modalW - padX - 38.0f);
         if (widgets::TopCornerIconButton("##settings_close", widgets::CornerIcon::Close, 38.0f, theme)) {
             input.CancelRebind();
             res.closed = true;
@@ -70,10 +66,10 @@ SettingsResult SettingsModal::Render(
 
         ImGui::Spacing();
 
-        float availW = modalW - 56.0f;
-        constexpr float tabGap = 10.0f;
+        float availW = modalW - padX * 2.0f;
+        constexpr float tabGap = 8.0f;
         float tabW = (availW - tabGap * 3.0f) * 0.25f;
-        constexpr float tabH = 42.0f;
+        float tabH = (modalH < 440.0f) ? 36.0f : 42.0f;
 
         if (widgets::GoldTabButton("##tab_controls", loc.Tr("settings.tab.controls"), ImVec2(tabW, tabH), activeTab_ == Tab::Controls, theme)) {
             activeTab_ = Tab::Controls;
@@ -113,12 +109,12 @@ SettingsResult SettingsModal::Render(
 
         if (input.IsRebinding()) {
             ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.controls.press_prompt"));
-            ImGui::SameLine(modalW - 28.0f - 180.0f);
+            ImGui::SameLine(modalW - padX - 180.0f);
             if (widgets::OrnateButton("##btn_cancel_rebind", loc.Tr("common.cancel"), ImVec2(180.0f, 40.0f), theme)) {
                 input.CancelRebind();
             }
         } else {
-            ImGui::SetCursorPosX(modalW - 28.0f - 180.0f);
+            ImGui::SetCursorPosX(modalW - padX - 180.0f);
             if (widgets::OrnateButton("##btn_done_settings", loc.Tr("common.close"), ImVec2(180.0f, 40.0f), theme, true, true)) {
                 res.closed = true;
             }

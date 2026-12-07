@@ -4,6 +4,11 @@
 #include <windows.h>
 #include <commdlg.h>
 #include <vector>
+#elif defined(__ANDROID__)
+#include <SDL.h>
+#include <cctype>
+#include <filesystem>
+#include <vector>
 #else
 #include <array>
 #include <cstdio>
@@ -66,6 +71,39 @@ std::optional<std::string> OpenNativeFileDialog(
 
     if (GetOpenFileNameW(&ofn)) {
         return WideToUtf8(std::wstring(fileBuf.data()));
+    }
+    return std::nullopt;
+}
+
+#elif defined(__ANDROID__)
+
+std::optional<std::string> OpenNativeFileDialog(
+    const std::string& /*title*/,
+    const std::string& /*filterLabel*/,
+    const std::string& /*filterPattern*/
+) {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> searchDirs;
+    if (const char* ext = SDL_AndroidGetExternalStoragePath()) {
+        searchDirs.emplace_back(ext);
+    }
+    if (const char* internal = SDL_AndroidGetInternalStoragePath()) {
+        searchDirs.emplace_back(internal);
+    }
+    searchDirs.emplace_back("/sdcard/Download");
+    searchDirs.emplace_back("/sdcard/ROMs");
+
+    for (const auto& dir : searchDirs) {
+        std::error_code ec;
+        if (!fs::exists(dir, ec) || !fs::is_directory(dir, ec)) continue;
+        for (const auto& entry : fs::directory_iterator(dir, ec)) {
+            if (!entry.is_regular_file(ec)) continue;
+            auto extStr = entry.path().extension().string();
+            for (auto& ch : extStr) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (extStr == ".gba") {
+                return entry.path().string();
+            }
+        }
     }
     return std::nullopt;
 }

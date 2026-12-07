@@ -8,6 +8,10 @@ tools/
 dist/
 out/
 recomp_generated/
+android/.gradle/
+android/local.properties
+android/app/.cxx/
+android/app/build/
 *.obj
 *.o
 *.lib

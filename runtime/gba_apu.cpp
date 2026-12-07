@@ -7,8 +7,8 @@
 #endif
 #include <windows.h>
 #include <mmsystem.h>
-#elif defined(__EMSCRIPTEN__) || defined(__linux__)
-#include <SDL2/SDL.h>
+#elif defined(__EMSCRIPTEN__) || defined(__linux__) || defined(__ANDROID__)
+#include <SDL.h>
 #endif
 
 #include <algorithm>

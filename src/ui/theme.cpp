@@ -52,6 +52,10 @@ ImFont* Theme::LoadSerifFontWithCjkFallback(const std::string& fontsDir, float s
         "C:/Windows/Fonts/georgia.ttf",
         "C:/Windows/Fonts/times.ttf",
         "C:/Windows/Fonts/palabi.ttf",
+#elif defined(__ANDROID__)
+        "/system/fonts/NotoSerif-Regular.ttf",
+        "/system/fonts/DroidSerif-Regular.ttf",
+        "/system/fonts/Roboto-Regular.ttf",
 #elif defined(__APPLE__)
         "/System/Library/Fonts/Supplemental/Georgia.ttf",
         "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
@@ -86,6 +90,10 @@ ImFont* Theme::LoadSerifFontWithCjkFallback(const std::string& fontsDir, float s
         "C:/Windows/Fonts/YuGothR.ttc",
         "C:/Windows/Fonts/meiryo.ttc",
         "C:/Windows/Fonts/msgothic.ttc",
+#elif defined(__ANDROID__)
+        "/system/fonts/NotoSerif-Regular.ttf",
+        "/system/fonts/DroidSerif-Regular.ttf",
+        "/system/fonts/Roboto-Regular.ttf",
 #elif defined(__APPLE__)
         "/System/Library/Fonts/Hiragino Sans GB.ttc",
 #else

@@ -1,6 +1,7 @@
 #include "ui/texture.hpp"
 
 #ifdef __ANDROID__
+#include <SDL.h>
 #include <SDL_opengles2.h>
 #else
 #include <SDL_opengl.h>
@@ -75,7 +76,23 @@ void Texture2D::SetLinearFilter(bool linearFilter) {
 
 bool Texture2D::LoadFromFile(const std::string& path) {
     int w = 0, h = 0, channels = 0;
+#ifdef __ANDROID__
+    // On Android, APK assets are stripped of the leading "assets/" prefix
+    std::string assetPath = path;
+    if (assetPath.rfind("assets/", 0) == 0) {
+        assetPath = assetPath.substr(7);
+    }
+    SDL_RWops* rw = SDL_RWFromFile(assetPath.c_str(), "rb");
+    if (!rw) return false;
+    Sint64 sz = SDL_RWsize(rw);
+    if (sz <= 0) { SDL_RWclose(rw); return false; }
+    std::vector<unsigned char> buf(static_cast<size_t>(sz));
+    SDL_RWread(rw, buf.data(), 1, static_cast<size_t>(sz));
+    SDL_RWclose(rw);
+    unsigned char* data = stbi_load_from_memory(buf.data(), static_cast<int>(buf.size()), &w, &h, &channels, 4);
+#else
     unsigned char* data = stbi_load(path.c_str(), &w, &h, &channels, 4);
+#endif
     if (!data) return false;
     bool ok = UploadRGBA(data, w, h, true);
     stbi_image_free(data);

@@ -30,6 +30,31 @@ void ReplaceAll(std::string& target, const std::string& from, const std::string&
 void Localization::LoadDirectory(const std::string& localesDir) {
     languages_.clear();
 
+#ifdef __ANDROID__
+    // On Android, APK assets live inside the APK zip and are read via SDL_RWFromFile
+    static constexpr const char* kAndroidLocales[] = {
+        "locales/en.json", "locales/pt_br.json", "locales/de.json",
+        "locales/es.json", "locales/fr.json", "locales/it.json", "locales/ja.json"
+    };
+    for (const char* relPath : kAndroidLocales) {
+        SDL_RWops* rw = SDL_RWFromFile(relPath, "rb");
+        if (!rw) continue;
+        Sint64 sz = SDL_RWsize(rw);
+        if (sz <= 0) { SDL_RWclose(rw); continue; }
+        std::string content(static_cast<size_t>(sz), '\0');
+        SDL_RWread(rw, content.data(), 1, static_cast<size_t>(sz));
+        SDL_RWclose(rw);
+        try {
+            json j = json::parse(content);
+            LanguageEntry lang;
+            lang.code = j.value("code", "en");
+            lang.displayName = j.value("name", lang.code);
+            lang.filePath = relPath;
+            languages_.push_back(std::move(lang));
+        } catch (...) {
+        }
+    }
+#else
     if (fs::exists(localesDir) && fs::is_directory(localesDir)) {
         for (const auto& entry : fs::directory_iterator(localesDir)) {
             if (!entry.is_regular_file() || entry.path().extension() != ".json") {
@@ -50,6 +75,7 @@ void Localization::LoadDirectory(const std::string& localesDir) {
             }
         }
     }
+#endif
 
     std::sort(languages_.begin(), languages_.end(), [](const LanguageEntry& a, const LanguageEntry& b) {
         if (a.code == "en") return true;
@@ -88,12 +114,22 @@ bool Localization::LoadLanguageFile(
     const std::string& filePath,
     std::unordered_map<std::string, std::string>& outStrings
 ) const {
-    std::ifstream f(filePath);
-    if (!f.is_open()) return false;
-
     try {
         json j;
+#ifdef __ANDROID__
+        SDL_RWops* rw = SDL_RWFromFile(filePath.c_str(), "rb");
+        if (!rw) return false;
+        Sint64 sz = SDL_RWsize(rw);
+        if (sz <= 0) { SDL_RWclose(rw); return false; }
+        std::string content(static_cast<size_t>(sz), '\0');
+        SDL_RWread(rw, content.data(), 1, static_cast<size_t>(sz));
+        SDL_RWclose(rw);
+        j = json::parse(content);
+#else
+        std::ifstream f(filePath);
+        if (!f.is_open()) return false;
         f >> j;
+#endif
         if (!j.contains("strings") || !j["strings"].is_object()) {
             return false;
         }

@@ -36,6 +36,11 @@ App::~App() {
 
 bool App::Initialize() {
     config_ = AppConfig::CreateDefault();
+#ifdef __ANDROID__
+    if (const char* internalDir = SDL_AndroidGetInternalStoragePath()) {
+        config_.extractedDataPath = std::string(internalDir) + "/extracted";
+    }
+#endif
     config_.LoadFromFile(GameIdentity::ConfigFilePath);
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC | SDL_INIT_TIMER) != 0) {
@@ -150,6 +155,10 @@ void App::LaunchGameWithHint() {
 }
 
 void App::LoadBackgroundTexture() {
+#ifdef __ANDROID__
+    if (backgroundTexture_.LoadFromFile(GameIdentity::BackgroundImagePath)) return;
+    if (backgroundTexture_.LoadFromFile(GameIdentity::BackgroundFallback))  return;
+#else
     if (fs::exists(GameIdentity::BackgroundImagePath) &&
         backgroundTexture_.LoadFromFile(GameIdentity::BackgroundImagePath)) {
         return;
@@ -158,6 +167,7 @@ void App::LoadBackgroundTexture() {
         backgroundTexture_.LoadFromFile(GameIdentity::BackgroundFallback)) {
         return;
     }
+#endif
     backgroundTexture_.CreateProceduralFallback(1280, 720);
 }
 

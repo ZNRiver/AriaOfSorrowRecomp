@@ -9,6 +9,7 @@
 #include "ui/screens/settings_modal.hpp"
 #include "ui/texture.hpp"
 #include "ui/theme.hpp"
+#include "ui/touch_controls.hpp"
 
 #include <SDL.h>
 #include <string>
@@ -56,6 +57,7 @@ private:
     BackgroundEffects effects_;
     LauncherScreen launcherScreen_;
     SettingsModal settingsModal_;
+    TouchControls touchControls_;
 };
 
 } // namespace aos

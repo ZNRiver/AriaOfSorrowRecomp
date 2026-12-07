@@ -6,6 +6,7 @@
 #include <SDL_gamecontroller.h>
 
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace aos {
@@ -33,6 +34,9 @@ public:
     bool IsActionHeld(const std::string& actionId, const InputConfig& config) const;
     StickState GetLeftStick(const InputConfig& config) const;
 
+    void ClearTouchStates();
+    void SetTouchActionState(const std::string& actionId, bool held);
+
     void BeginRebind(const std::string& actionId, bool forGamepad);
     void CancelRebind();
     bool IsRebinding() const { return rebinding_; }
@@ -58,6 +62,7 @@ private:
     bool rebinding_ = false;
     bool rebindGamepad_ = false;
     std::string rebindAction_;
+    std::unordered_set<std::string> activeTouchActions_;
 };
 
 } // namespace aos

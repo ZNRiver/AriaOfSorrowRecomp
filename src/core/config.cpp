@@ -98,6 +98,11 @@ bool AppConfig::LoadFromFile(const std::string& path) {
             if (in.contains("leftStickDeadzone")) input.leftStickDeadzone = in["leftStickDeadzone"].get<float>();
             if (in.contains("leftStickAsDpad")) input.leftStickAsDpad = in["leftStickAsDpad"].get<bool>();
             if (in.contains("rumbleEnabled")) input.rumbleEnabled = in["rumbleEnabled"].get<bool>();
+            if (in.contains("touchControlsEnabled")) input.touchControlsEnabled = in["touchControlsEnabled"].get<bool>();
+            if (in.contains("showTouchWithController")) input.showTouchWithController = in["showTouchWithController"].get<bool>();
+            if (in.contains("touchControlsPreview")) input.touchControlsPreview = in["touchControlsPreview"].get<bool>();
+            if (in.contains("touchOpacity")) input.touchOpacity = in["touchOpacity"].get<float>();
+            if (in.contains("touchScale")) input.touchScale = in["touchScale"].get<float>();
             if (in.contains("bindings") && in["bindings"].is_object()) {
                 for (auto it = in["bindings"].begin(); it != in["bindings"].end(); ++it) {
                     ActionBinding b;
@@ -153,10 +158,15 @@ bool AppConfig::SaveToFile(const std::string& path) const {
     }
 
     j["input"] = {
-        { "leftStickDeadzone", input.leftStickDeadzone },
-        { "leftStickAsDpad",   input.leftStickAsDpad },
-        { "rumbleEnabled",     input.rumbleEnabled },
-        { "bindings",          bindingsJson }
+        { "leftStickDeadzone",       input.leftStickDeadzone },
+        { "leftStickAsDpad",         input.leftStickAsDpad },
+        { "rumbleEnabled",           input.rumbleEnabled },
+        { "touchControlsEnabled",    input.touchControlsEnabled },
+        { "showTouchWithController", input.showTouchWithController },
+        { "touchControlsPreview",    input.touchControlsPreview },
+        { "touchOpacity",            input.touchOpacity },
+        { "touchScale",              input.touchScale },
+        { "bindings",                bindingsJson }
     };
 
     std::ofstream file(path);

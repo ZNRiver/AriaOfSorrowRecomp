@@ -1,6 +1,10 @@
 #include "ui/texture.hpp"
 
+#ifdef __ANDROID__
+#include <SDL_opengles2.h>
+#else
 #include <SDL_opengl.h>
+#endif
 
 #ifndef GL_CLAMP_TO_EDGE
 #define GL_CLAMP_TO_EDGE 0x812F

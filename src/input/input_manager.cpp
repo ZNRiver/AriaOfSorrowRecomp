@@ -92,7 +92,23 @@ void InputManager::CancelRebind() {
     rebindGamepad_ = false;
 }
 
+void InputManager::ClearTouchStates() {
+    activeTouchActions_.clear();
+}
+
+void InputManager::SetTouchActionState(const std::string& actionId, bool held) {
+    if (held) {
+        activeTouchActions_.insert(actionId);
+    } else {
+        activeTouchActions_.erase(actionId);
+    }
+}
+
 bool InputManager::IsActionHeld(const std::string& actionId, const InputConfig& config) const {
+    if (activeTouchActions_.count(actionId) > 0) {
+        return true;
+    }
+
     auto it = config.bindings.find(actionId);
     if (it == config.bindings.end()) return false;
 

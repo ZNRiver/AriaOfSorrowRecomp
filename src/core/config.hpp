@@ -64,6 +64,12 @@ struct InputConfig {
     float leftStickDeadzone = 0.22f;
     bool leftStickAsDpad    = true;
     bool rumbleEnabled      = true;
+    // Adaptive mobile touch controls (SotN Mobile style)
+    bool touchControlsEnabled    = true;
+    bool showTouchWithController = false;
+    bool touchControlsPreview    = false;
+    float touchOpacity           = 0.68f;
+    float touchScale             = 1.00f;
     std::unordered_map<std::string, ActionBinding> bindings;
 };
 

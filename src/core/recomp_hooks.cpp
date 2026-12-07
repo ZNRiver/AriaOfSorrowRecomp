@@ -159,7 +159,12 @@ void RecompHooks::StartExtraction(const std::string& packagePath, const std::str
             return;
         }
 
-        // 3. Statically recompile ARM/Thumb -> native x86_64 machine code for current host OS only
+        // 3. Statically recompile ARM/Thumb -> native x86_64 machine code on x64 hosts
+        // (On ARM64/Android, store portable bundle and run the GBA CPU runtime directly)
+        std::vector<gba::AotFuncRecord> funcRecords;
+        std::vector<uint8_t> codeBlob;
+        uint32_t totalInsns = 0;
+#if defined(__x86_64__) || defined(_M_X64)
 #ifdef _WIN32
         constexpr auto nativeAbi = ::recomp::X64Abi::Win64;
 #else
@@ -167,6 +172,10 @@ void RecompHooks::StartExtraction(const std::string& packagePath, const std::str
 #endif
         ::recomp::ArmThumbToX64 compiler;
         auto compiled = compiler.CompileAll(analyzer, funcs, nativeAbi);
+        funcRecords = std::move(compiled.funcRecords);
+        codeBlob = std::move(compiled.x64CodeBlob);
+        totalInsns = compiled.totalInstructions;
+#endif
         progress_.store(0.90f);
         if (cancelRequested_.load()) { running_.store(false); return; }
 
@@ -184,9 +193,9 @@ void RecompHooks::StartExtraction(const std::string& packagePath, const std::str
         gba::AotBundleHeader aotHdr{};
         aotHdr.magic             = gba::AOT_BUNDLE_MAGIC;
         aotHdr.version           = 1;
-        aotHdr.funcCount         = static_cast<uint32_t>(compiled.funcRecords.size());
-        aotHdr.totalInstructions = compiled.totalInstructions;
-        aotHdr.codeBlobSize      = static_cast<uint32_t>(compiled.x64CodeBlob.size());
+        aotHdr.funcCount         = static_cast<uint32_t>(funcRecords.size());
+        aotHdr.totalInstructions = totalInsns;
+        aotHdr.codeBlobSize      = static_cast<uint32_t>(codeBlob.size());
         aotHdr.romSize           = static_cast<uint32_t>(romBytes.size());
         CopyFixedStr(aotHdr.title, sizeof(aotHdr.title), hdr.title);
         CopyFixedStr(aotHdr.gameCode, sizeof(aotHdr.gameCode), hdr.gameCode);
@@ -194,13 +203,13 @@ void RecompHooks::StartExtraction(const std::string& packagePath, const std::str
         CopyFixedStr(aotHdr.romFilename, sizeof(aotHdr.romFilename), PathToUtf8(romPath.filename()));
 
         out.write(reinterpret_cast<const char*>(&aotHdr), sizeof(aotHdr));
-        if (!compiled.funcRecords.empty()) {
-            out.write(reinterpret_cast<const char*>(compiled.funcRecords.data()),
-                      static_cast<std::streamsize>(compiled.funcRecords.size() * sizeof(gba::AotFuncRecord)));
+        if (!funcRecords.empty()) {
+            out.write(reinterpret_cast<const char*>(funcRecords.data()),
+                      static_cast<std::streamsize>(funcRecords.size() * sizeof(gba::AotFuncRecord)));
         }
-        if (!compiled.x64CodeBlob.empty()) {
-            out.write(reinterpret_cast<const char*>(compiled.x64CodeBlob.data()),
-                      static_cast<std::streamsize>(compiled.x64CodeBlob.size()));
+        if (!codeBlob.empty()) {
+            out.write(reinterpret_cast<const char*>(codeBlob.data()),
+                      static_cast<std::streamsize>(codeBlob.size()));
         }
         if (!romBytes.empty()) {
             out.write(reinterpret_cast<const char*>(romBytes.data()),

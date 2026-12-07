@@ -28,6 +28,13 @@
 
     "settings.controls.device": "Controller",
     "settings.controls.no_controller": "No controller detected",
+    "settings.controls.touch_mode_title": "Touch Controls Active (Mobile Mode)",
+    "settings.controls.touch_mode_hint": "Connect a Bluetooth/USB controller at any time to automatically switch to Gamepad controls and rebinding.",
+    "settings.controls.touch_enable": "Enable On-Screen Touch Controls",
+    "settings.controls.touch_with_pad": "Keep Touch Overlay with Controller",
+    "settings.controls.touch_preview": "Preview Mobile Touch Overlay (SotN Style)",
+    "settings.controls.touch_opacity": "Touch Button Opacity",
+    "settings.controls.touch_scale": "Touch Button Size",
     "settings.controls.left_deadzone": "Left Stick Deadzone",
     "settings.controls.stick_dpad": "Use Left Stick as D-Pad",
     "settings.controls.rumble": "Vibration / Rumble",

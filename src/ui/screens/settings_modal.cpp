@@ -151,6 +151,57 @@ void SettingsModal::RenderControlsTab(
 
     ImGui::Spacing();
 
+#ifdef __ANDROID__
+    const bool showTouchPrimary = !input.HasController();
+#else
+    const bool showTouchPrimary = false;
+#endif
+
+    if (showTouchPrimary) {
+        ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.controls.touch_mode_title"));
+        ImGui::TextWrapped("%s", loc.Tr("settings.controls.touch_mode_hint"));
+        ImGui::Spacing();
+    }
+
+    if (showTouchPrimary || config.input.touchControlsPreview) {
+        ImGui::PushItemWidth(260.0f);
+        float opPct = config.input.touchOpacity * 100.0f;
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_opacity"), &opPct, 15.0f, 100.0f, "%.0f%%")) {
+            config.input.touchOpacity = opPct / 100.0f;
+            res.configDirty = true;
+        }
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_scale"), &config.input.touchScale, 0.70f, 1.45f, "%.2fx")) {
+            res.configDirty = true;
+        }
+        ImGui::PopItemWidth();
+    }
+
+#ifdef __ANDROID__
+    if (ImGui::Checkbox(loc.Tr("settings.controls.touch_enable"), &config.input.touchControlsEnabled)) {
+        res.configDirty = true;
+    }
+    if (input.HasController()) {
+        ImGui::SameLine(300.0f);
+        if (ImGui::Checkbox(loc.Tr("settings.controls.touch_with_pad"), &config.input.showTouchWithController)) {
+            res.configDirty = true;
+        }
+    }
+    if (!input.HasController()) {
+        ImGui::Spacing();
+        if (widgets::OrnateButton("##btn_reset_controls", loc.Tr("settings.controls.reset"), ImVec2(240.0f, 38.0f), theme)) {
+            config.input = AppConfig::CreateDefault().input;
+            res.configDirty = true;
+        }
+        return;
+    }
+#else
+    if (ImGui::Checkbox(loc.Tr("settings.controls.touch_preview"), &config.input.touchControlsPreview)) {
+        res.configDirty = true;
+    }
+#endif
+
+    ImGui::Spacing();
+
     ImGui::PushItemWidth(260.0f);
     if (ImGui::SliderFloat(loc.Tr("settings.controls.left_deadzone"), &config.input.leftStickDeadzone, 0.0f, 0.50f, "%.2f")) {
         res.configDirty = true;

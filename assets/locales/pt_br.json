@@ -28,6 +28,13 @@
 
     "settings.controls.device": "Controle",
     "settings.controls.no_controller": "Nenhum controle detectado",
+    "settings.controls.touch_mode_title": "Controles Touch Ativos (Modo Mobile)",
+    "settings.controls.touch_mode_hint": "Conecte um controle Bluetooth/USB a qualquer momento para liberar automaticamente o remapeamento de Gamepad.",
+    "settings.controls.touch_enable": "Ativar Botões Touch na Tela",
+    "settings.controls.touch_with_pad": "Manter Botões Touch com Controle",
+    "settings.controls.touch_preview": "Pré-visualizar Controles Touch (Estilo SotN Mobile)",
+    "settings.controls.touch_opacity": "Opacidade dos Botões Touch",
+    "settings.controls.touch_scale": "Tamanho dos Botões Touch",
     "settings.controls.left_deadzone": "Zona Morta (Analógico Esq.)",
     "settings.controls.stick_dpad": "Usar Analógico Esq. como D-Pad",
     "settings.controls.rumble": "Vibração",

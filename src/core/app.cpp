@@ -2,7 +2,11 @@
 #include "core/game_identity.hpp"
 #include "ui/widgets.hpp"
 
+#ifdef __ANDROID__
+#include <SDL_opengles2.h>
+#else
 #include <SDL_opengl.h>
+#endif
 #include <imgui.h>
 #include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl2.h>
@@ -40,9 +44,15 @@ bool App::Initialize() {
     }
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
+#ifdef __ANDROID__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
@@ -78,7 +88,11 @@ bool App::Initialize() {
     io.IniFilename = nullptr;
 
     ImGui_ImplSDL2_InitForOpenGL(window_, glContext_);
+#ifdef __ANDROID__
+    ImGui_ImplOpenGL3_Init("#version 300 es");
+#else
     ImGui_ImplOpenGL3_Init("#version 330");
+#endif
 
     theme_.Initialize(GameIdentity::FontsDirectory);
     localization_.LoadDirectory(GameIdentity::LocalesDirectory);
@@ -195,6 +209,8 @@ int App::Run() {
                 continue;
             }
 
+            touchControls_.ProcessEvent(event);
+
             if (input_.ProcessEvent(event, config_.input)) {
                 config_.SaveToFile(GameIdentity::ConfigFilePath);
                 continue;
@@ -294,6 +310,23 @@ int App::Run() {
                 config_.SaveToFile(GameIdentity::ConfigFilePath);
             }
 #endif
+        }
+
+        // Adaptive SotN Mobile-style touch controls while playing (auto-hides when gamepad connected)
+        if (hooks_.IsGameRunning() && !settingsOpen_) {
+            if (touchControls_.UpdateAndRender(
+                    ImGui::GetForegroundDrawList(),
+                    vp->Pos,
+                    vp->Size,
+                    config_.input,
+                    input_,
+                    theme_,
+                    input_.HasController())) {
+                settingsOpen_ = true;
+                toastDuration_ = 0.0f;
+            }
+        } else {
+            input_.ClearTouchStates();
         }
 
         if (settingsOpen_) {

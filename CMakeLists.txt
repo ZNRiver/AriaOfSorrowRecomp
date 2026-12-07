@@ -47,13 +47,15 @@ if(NOT stb_POPULATED)
     FetchContent_Populate(stb)
 endif()
 
-find_package(OpenGL REQUIRED)
+if(NOT ANDROID)
+    find_package(OpenGL REQUIRED)
+endif()
 
 # ------------------------------------------------------------------------------
 # Unified AriaOfSorrowRecomp GUI Launcher + Static Recompiler + GBA Runtime
 # ------------------------------------------------------------------------------
 set(AOS_SOURCES
-    # UI, Launcher, Settings, Input & Localization
+    # UI, Launcher, Settings, Input, Touch Controls & Localization
     src/main.cpp
     src/core/app.cpp
     src/core/config.cpp
@@ -65,6 +67,7 @@ set(AOS_SOURCES
     src/ui/texture.cpp
     src/ui/effects.cpp
     src/ui/widgets.cpp
+    src/ui/touch_controls.cpp
     src/ui/screens/launcher_screen.cpp
     src/ui/screens/settings_modal.cpp
 
@@ -90,13 +93,19 @@ set(AOS_SOURCES
     third_party/imgui/backends/imgui_impl_opengl3.cpp
 )
 
-if(WIN32)
+if(ANDROID)
+    # SDLActivity loads libmain.so on Android
+    add_library(main SHARED ${AOS_SOURCES})
+    set(AOS_TARGET main)
+elseif(WIN32)
     add_executable(AriaOfSorrowRecomp WIN32 ${AOS_SOURCES})
+    set(AOS_TARGET AriaOfSorrowRecomp)
 else()
     add_executable(AriaOfSorrowRecomp ${AOS_SOURCES})
+    set(AOS_TARGET AriaOfSorrowRecomp)
 endif()
 
-target_include_directories(AriaOfSorrowRecomp PRIVATE
+target_include_directories(${AOS_TARGET} PRIVATE
     "${CMAKE_SOURCE_DIR}/src"
     "${CMAKE_SOURCE_DIR}/recompiler"
     "${CMAKE_SOURCE_DIR}/runtime"
@@ -105,41 +114,54 @@ target_include_directories(AriaOfSorrowRecomp PRIVATE
     "${stb_SOURCE_DIR}"
 )
 
-target_link_libraries(AriaOfSorrowRecomp PRIVATE
-    SDL2::SDL2main
-    SDL2::SDL2-static
-    nlohmann_json::nlohmann_json
-    OpenGL::GL
-)
+if(ANDROID)
+    target_link_libraries(${AOS_TARGET} PRIVATE
+        SDL2::SDL2-static
+        nlohmann_json::nlohmann_json
+        GLESv3
+        EGL
+        android
+        log
+    )
+else()
+    target_link_libraries(${AOS_TARGET} PRIVATE
+        SDL2::SDL2main
+        SDL2::SDL2-static
+        nlohmann_json::nlohmann_json
+        OpenGL::GL
+    )
+endif()
 
 if(WIN32)
-    target_compile_definitions(AriaOfSorrowRecomp PRIVATE
+    target_compile_definitions(${AOS_TARGET} PRIVATE
         NOMINMAX
         WIN32_LEAN_AND_MEAN
         _CRT_SECURE_NO_WARNINGS
         _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
         IMGUI_DISABLE_SSE
     )
-    target_link_libraries(AriaOfSorrowRecomp PRIVATE
+    target_link_libraries(${AOS_TARGET} PRIVATE
         winmm
         comdlg32
         ole32
         shell32
     )
     if(MSVC)
-        target_compile_options(AriaOfSorrowRecomp PRIVATE /utf-8)
-        target_link_options(AriaOfSorrowRecomp PRIVATE "/STACK:8388608")
+        target_compile_options(${AOS_TARGET} PRIVATE /utf-8)
+        target_link_options(${AOS_TARGET} PRIVATE "/STACK:8388608")
     else()
-        target_link_options(AriaOfSorrowRecomp PRIVATE "-Wl,/STACK:8388608")
+        target_link_options(${AOS_TARGET} PRIVATE "-Wl,/STACK:8388608")
     endif()
-else()
+elseif(NOT ANDROID)
     find_package(Threads REQUIRED)
-    target_link_libraries(AriaOfSorrowRecomp PRIVATE Threads::Threads dl)
+    target_link_libraries(${AOS_TARGET} PRIVATE Threads::Threads dl)
 endif()
 
-add_custom_command(TARGET AriaOfSorrowRecomp POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_SOURCE_DIR}/assets"
-        "$<TARGET_FILE_DIR:AriaOfSorrowRecomp>/assets"
-    COMMENT "Copying AriaOfSorrowRecomp assets directory..."
-)
+if(NOT ANDROID)
+    add_custom_command(TARGET ${AOS_TARGET} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/assets"
+            "$<TARGET_FILE_DIR:${AOS_TARGET}>/assets"
+        COMMENT "Copying AriaOfSorrowRecomp assets directory..."
+    )
+endif()

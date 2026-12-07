@@ -16,4 +16,10 @@ std::optional<std::string> OpenNativeFileDialog(
 // and external app storage saves/ on Android) so saves survive rebuilds and updates.
 std::string GetSafeSaveDirectory(const std::string& appFolderName);
 
+// On Android, mirrors a save file to public Documents/<appFolderName>/saves/<fileName>
+// via MediaStore so saves survive full APK uninstall. No-op (returns true) on desktop
+// where GetSafeSaveDirectory already points directly to Documents/.
+bool SyncSaveToPublicDocuments(const std::string& appFolderName, const std::string& fileName, const std::string& localSavePath);
+bool RestoreSaveFromPublicDocuments(const std::string& appFolderName, const std::string& fileName, const std::string& localSavePath);
+
 } // namespace aos

@@ -508,6 +508,11 @@ void SettingsModal::RenderGeneralTab(
     ImGui::TextWrapped("%s", config.extractedDataPath.c_str());
 
     ImGui::Spacing();
+    if (widgets::OrnateButton("##btn_import_save", loc.Tr("settings.general.import_save"), ImVec2(240.0f, 38.0f), theme)) {
+        res.requestImportSave = true;
+    }
+
+    ImGui::Spacing();
     if (widgets::OrnateButton("##btn_reset_all", loc.Tr("settings.general.reset_all"), ImVec2(260.0f, 40.0f), theme)) {
         std::string keepPkg = config.selectedPackagePath;
         config = AppConfig::CreateDefault();

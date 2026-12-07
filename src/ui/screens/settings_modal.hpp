@@ -14,6 +14,7 @@ struct SettingsResult {
     bool graphicsChanged = false;
     bool requestResetGame = false;
     bool requestReturnToLauncher = false;
+    bool requestImportSave = false;
 };
 
 class SettingsModal {

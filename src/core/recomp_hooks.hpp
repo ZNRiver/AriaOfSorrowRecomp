@@ -49,6 +49,7 @@ public:
     void ShutdownGame();
 
     void ResetGame();
+    bool ImportSaveFile(const std::string& externalSavePath);
     bool IsGameRunning() const { return gameRunning_; }
 
 private:

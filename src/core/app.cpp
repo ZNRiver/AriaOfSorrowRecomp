@@ -1,5 +1,6 @@
 #include "core/app.hpp"
 #include "core/game_identity.hpp"
+#include "platform/file_dialog.hpp"
 #include "ui/widgets.hpp"
 
 #ifdef __ANDROID__
@@ -368,6 +369,12 @@ int App::Run() {
             }
             if (sRes.requestReturnToLauncher) {
                 hooks_.ShutdownGame();
+            }
+            if (sRes.requestImportSave) {
+                auto picked = OpenNativeFileDialog("Import Save (.sav)", "GBA Save Files", "*.sav");
+                if (picked && hooks_.ImportSaveFile(*picked)) {
+                    ShowNotification(localization_.Get("notification.save_imported"), 3.5f);
+                }
             }
             if (sRes.closed) settingsOpen_ = false;
         }

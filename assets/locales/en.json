@@ -16,6 +16,7 @@
     "notification.f1_settings": "Press F1 at any time to open Settings & Controls",
     "notification.wasm_generated": "WASM project generated in extracted/wasm_generated/ (F1 menu only, no launcher)",
     "notification.game_reset": "Game reset.",
+    "notification.save_imported": "Save (.sav) imported successfully!",
 
     "game.reset": "Reset Game (F8)",
     "game.return_launcher": "Return to Launcher",
@@ -77,6 +78,7 @@
     "settings.general.pause_menu": "Pause game while Settings is open",
     "settings.general.enable_recomp": "Use Static Recompiled Native x86_64 Code",
     "settings.general.extracted_path": "Recompiled Data Directory",
+    "settings.general.import_save": "Import Save (.sav)",
     "settings.general.wasm_note": "WASM target includes only the F1 Settings menu (no launcher).",
     "settings.general.reset_all": "Reset All Settings",
 

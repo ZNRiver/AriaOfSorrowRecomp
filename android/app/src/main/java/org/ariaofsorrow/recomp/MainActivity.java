@@ -1,18 +1,24 @@
 package org.ariaofsorrow.recomp;
 
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.WindowManager;
 import org.libsdl.app.SDLActivity;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -175,6 +181,129 @@ public class MainActivity extends SDLActivity {
                     pickerLatch = null;
                 }
             }
+        }
+    }
+
+    /**
+     * Mirrors a local SRAM save file into public Documents/<appFolder>/saves/<filename>
+     * using MediaStore (API 29+) so saves survive full APK uninstall.
+     */
+    public static boolean syncSaveToDocuments(String appFolder, String fileName, String srcPath) {
+        final MainActivity act = sInstance;
+        if (act == null || srcPath == null || srcPath.isEmpty()) return false;
+        File srcFile = new File(srcPath);
+        if (!srcFile.exists() || srcFile.length() <= 0) return false;
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver cr = act.getContentResolver();
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String relPath = Environment.DIRECTORY_DOCUMENTS + "/" + appFolder + "/saves/";
+
+                Uri targetUri = null;
+                String selection = MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?";
+                String[] selArgs = new String[] { relPath, fileName };
+                try (Cursor c = cr.query(collection, new String[] { MediaStore.MediaColumns._ID }, selection, selArgs, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        long id = c.getLong(0);
+                        targetUri = ContentUris.withAppendedId(collection, id);
+                    }
+                }
+
+                if (targetUri == null) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath);
+                    targetUri = cr.insert(collection, values);
+                }
+                if (targetUri == null) return false;
+
+                try (InputStream in = new FileInputStream(srcFile);
+                     OutputStream out = cr.openOutputStream(targetUri, "wt")) {
+                    if (out == null) return false;
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                    return true;
+                }
+            } else {
+                File docs = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+                File outDir = new File(docs, appFolder + "/saves");
+                outDir.mkdirs();
+                File dstFile = new File(outDir, fileName);
+                try (InputStream in = new FileInputStream(srcFile);
+                     OutputStream out = new FileOutputStream(dstFile)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Attempts to restore a save file from public Documents/<appFolder>/saves/<filename>
+     * into dstPath (e.g. after reinstalling the APK).
+     */
+    public static boolean restoreSaveFromDocuments(String appFolder, String fileName, String dstPath) {
+        final MainActivity act = sInstance;
+        if (act == null || dstPath == null || dstPath.isEmpty()) return false;
+        File dstFile = new File(dstPath);
+        if (dstFile.getParentFile() != null) dstFile.getParentFile().mkdirs();
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver cr = act.getContentResolver();
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String relPath = Environment.DIRECTORY_DOCUMENTS + "/" + appFolder + "/saves/";
+                String selection = MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?";
+                String[] selArgs = new String[] { relPath, fileName };
+                Uri srcUri = null;
+                try (Cursor c = cr.query(collection, new String[] { MediaStore.MediaColumns._ID }, selection, selArgs, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        long id = c.getLong(0);
+                        srcUri = ContentUris.withAppendedId(collection, id);
+                    }
+                }
+                if (srcUri == null) return false;
+                try (InputStream in = cr.openInputStream(srcUri);
+                     OutputStream out = new FileOutputStream(dstFile)) {
+                    if (in == null) return false;
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                    return true;
+                }
+            } else {
+                File docs = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+                File srcFile = new File(docs, appFolder + "/saves/" + fileName);
+                if (!srcFile.exists() || srcFile.length() <= 0) return false;
+                try (InputStream in = new FileInputStream(srcFile);
+                     OutputStream out = new FileOutputStream(dstFile)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+            return false;
         }
     }
 }

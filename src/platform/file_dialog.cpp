@@ -200,4 +200,60 @@ std::string GetSafeSaveDirectory(const std::string& appFolderName) {
     return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
 }
 
+bool SyncSaveToPublicDocuments(const std::string& appFolderName, const std::string& fileName, const std::string& localSavePath) {
+#ifdef __ANDROID__
+    JNIEnv* env = reinterpret_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    jobject activity = reinterpret_cast<jobject>(SDL_AndroidGetActivity());
+    if (!env || !activity) return false;
+    jclass clazz = env->GetObjectClass(activity);
+    if (!clazz) { env->DeleteLocalRef(activity); return false; }
+    jmethodID mid = env->GetStaticMethodID(clazz, "syncSaveToDocuments", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z");
+    bool ok = false;
+    if (mid) {
+        jstring jApp  = env->NewStringUTF(appFolderName.c_str());
+        jstring jFile = env->NewStringUTF(fileName.c_str());
+        jstring jPath = env->NewStringUTF(localSavePath.c_str());
+        ok = env->CallStaticBooleanMethod(clazz, mid, jApp, jFile, jPath) != JNI_FALSE;
+        env->DeleteLocalRef(jApp);
+        env->DeleteLocalRef(jFile);
+        env->DeleteLocalRef(jPath);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(clazz);
+    env->DeleteLocalRef(activity);
+    return ok;
+#else
+    (void)appFolderName; (void)fileName; (void)localSavePath;
+    return true;
+#endif
+}
+
+bool RestoreSaveFromPublicDocuments(const std::string& appFolderName, const std::string& fileName, const std::string& localSavePath) {
+#ifdef __ANDROID__
+    JNIEnv* env = reinterpret_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    jobject activity = reinterpret_cast<jobject>(SDL_AndroidGetActivity());
+    if (!env || !activity) return false;
+    jclass clazz = env->GetObjectClass(activity);
+    if (!clazz) { env->DeleteLocalRef(activity); return false; }
+    jmethodID mid = env->GetStaticMethodID(clazz, "restoreSaveFromDocuments", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z");
+    bool ok = false;
+    if (mid) {
+        jstring jApp  = env->NewStringUTF(appFolderName.c_str());
+        jstring jFile = env->NewStringUTF(fileName.c_str());
+        jstring jPath = env->NewStringUTF(localSavePath.c_str());
+        ok = env->CallStaticBooleanMethod(clazz, mid, jApp, jFile, jPath) != JNI_FALSE;
+        env->DeleteLocalRef(jApp);
+        env->DeleteLocalRef(jFile);
+        env->DeleteLocalRef(jPath);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(clazz);
+    env->DeleteLocalRef(activity);
+    return ok;
+#else
+    (void)appFolderName; (void)fileName; (void)localSavePath;
+    return false;
+#endif
+}
+
 } // namespace aos

@@ -262,15 +262,18 @@ bool RecompHooks::LaunchGame(const AppConfig& config) {
     }
 
     // Store SRAM saves in a persistent, user-safe directory (Documents/AriaOfSorrowRecomp/saves on Windows,
-    // external app storage saves/ on Android) and auto-migrate any legacy save from extracted/
+    // mirrored to public Documents/AriaOfSorrowRecomp/saves/ on Android via MediaStore so saves survive uninstall)
     fs::path safeSaveDir = PathFromUtf8(GetSafeSaveDirectory(GameIdentity::AppName));
     fs::path safeSramPath = safeSaveDir / GameIdentity::SramFilename;
     fs::path legacySramPath = PathFromUtf8(config.extractedDataPath) / GameIdentity::SramFilename;
     {
         std::error_code ec;
         fs::create_directories(safeSaveDir, ec);
-        if (!fs::exists(safeSramPath, ec) && fs::exists(legacySramPath, ec)) {
-            fs::copy_file(legacySramPath, safeSramPath, fs::copy_options::skip_existing, ec);
+        if (!fs::exists(safeSramPath, ec)) {
+            if (!RestoreSaveFromPublicDocuments(GameIdentity::AppName, GameIdentity::SramFilename, PathToUtf8(safeSramPath)) &&
+                fs::exists(legacySramPath, ec)) {
+                fs::copy_file(legacySramPath, safeSramPath, fs::copy_options::skip_existing, ec);
+            }
         }
     }
     sramPath_ = PathToUtf8(safeSramPath);
@@ -340,7 +343,9 @@ void RecompHooks::TickGame(const AppConfig& config, const InputManager& input, b
     if (bus_.sramDirty) {
         sramSaveCooldown_++;
         if (sramSaveCooldown_ >= 60) {
-            bus_.SaveSram(sramPath_);
+            if (bus_.SaveSram(sramPath_)) {
+                SyncSaveToPublicDocuments(GameIdentity::AppName, GameIdentity::SramFilename, sramPath_);
+            }
             bus_.sramDirty = false;
             sramSaveCooldown_ = 0;
         }
@@ -441,10 +446,36 @@ void RecompHooks::ResetGame() {
     cpu_.Reset();
 }
 
+bool RecompHooks::ImportSaveFile(const std::string& externalSavePath) {
+    if (externalSavePath.empty()) return false;
+    fs::path src = PathFromUtf8(externalSavePath);
+    std::error_code ec;
+    if (!fs::exists(src, ec) || fs::file_size(src, ec) == 0) return false;
+
+    fs::path safeSaveDir = PathFromUtf8(GetSafeSaveDirectory(GameIdentity::AppName));
+    fs::create_directories(safeSaveDir, ec);
+    fs::path dst = safeSaveDir / GameIdentity::SramFilename;
+
+    fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+    if (ec) return false;
+
+    sramPath_ = PathToUtf8(dst);
+    SyncSaveToPublicDocuments(GameIdentity::AppName, GameIdentity::SramFilename, sramPath_);
+
+    if (gameRunning_) {
+        bus_.LoadSram(sramPath_);
+        bus_.Reset();
+        cpu_.Reset();
+    }
+    return true;
+}
+
 void RecompHooks::ShutdownGame() {
     if (!gameRunning_) return;
     if (bus_.sramDirty && !sramPath_.empty()) {
-        bus_.SaveSram(sramPath_);
+        if (bus_.SaveSram(sramPath_)) {
+            SyncSaveToPublicDocuments(GameIdentity::AppName, GameIdentity::SramFilename, sramPath_);
+        }
         bus_.sramDirty = false;
     }
     bus_.apu.ShutdownAudioOutput();

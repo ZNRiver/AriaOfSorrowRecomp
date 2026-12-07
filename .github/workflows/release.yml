@@ -18,21 +18,26 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  prepare:
+    runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - name: Normalize version tag
+        id: ver
+        run: |
+          CLEAN="${{ inputs.version }}"
+          CLEAN="${CLEAN#v}"
+          CLEAN="${CLEAN#V}"
+          echo "tag=v${CLEAN}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    runs-on: windows-latest
+    needs: prepare
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Normalize version tag
-        id: ver
-        shell: pwsh
-        run: |
-          $clean = "${{ inputs.version }}".Trim().TrimStart('v', 'V')
-          "tag=v$clean" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Setup MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -56,7 +61,7 @@ jobs:
       - name: Package Windows release archive
         shell: pwsh
         run: |
-          $tag = "${{ steps.ver.outputs.tag }}"
+          $tag = "${{ needs.prepare.outputs.tag }}"
           $dist = "dist\AriaOfSorrowRecomp-$tag-windows-x64"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
           Copy-Item "build\AriaOfSorrowRecomp.exe" "$dist\"
@@ -69,11 +74,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: dist/AriaOfSorrowRecomp-${{ steps.ver.outputs.tag }}-windows-x64.zip
+          path: dist/AriaOfSorrowRecomp-${{ needs.prepare.outputs.tag }}-windows-x64.zip
 
   build-linux:
     runs-on: ubuntu-latest
-    needs: build-windows
+    needs: prepare
 
     steps:
       - name: Checkout repository
@@ -99,7 +104,7 @@ jobs:
 
       - name: Package Linux release archive
         run: |
-          TAG="${{ needs.build-windows.outputs.tag }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
           mkdir -p "dist/AriaOfSorrowRecomp-${TAG}-linux-x64"
           cp build-linux/AriaOfSorrowRecomp "dist/AriaOfSorrowRecomp-${TAG}-linux-x64/"
           cp -r build-linux/assets "dist/AriaOfSorrowRecomp-${TAG}-linux-x64/"
@@ -111,11 +116,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-linux
-          path: dist/AriaOfSorrowRecomp-${{ needs.build-windows.outputs.tag }}-linux-x64.tar.gz
+          path: dist/AriaOfSorrowRecomp-${{ needs.prepare.outputs.tag }}-linux-x64.tar.gz
 
   build-android:
     runs-on: ubuntu-latest
-    needs: build-windows
+    needs: prepare
 
     steps:
       - name: Checkout repository
@@ -143,7 +148,7 @@ jobs:
 
       - name: Package Android release APK
         run: |
-          TAG="${{ needs.build-windows.outputs.tag }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/AriaOfSorrowRecomp-${TAG}-android.apk"
 
@@ -151,11 +156,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-android
-          path: dist/AriaOfSorrowRecomp-${{ needs.build-windows.outputs.tag }}-android.apk
+          path: dist/AriaOfSorrowRecomp-${{ needs.prepare.outputs.tag }}-android.apk
 
   publish-release:
     runs-on: ubuntu-latest
-    needs: [ build-windows, build-linux, build-android ]
+    needs: [ prepare, build-windows, build-linux, build-android ]
 
     steps:
       - name: Download all release archives
@@ -167,8 +172,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.build-windows.outputs.tag }}
-          name: AriaOfSorrowRecomp ${{ needs.build-windows.outputs.tag }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: AriaOfSorrowRecomp ${{ needs.prepare.outputs.tag }}
           files: release_files/*
           prerelease: ${{ inputs.prerelease }}
           generate_release_notes: true

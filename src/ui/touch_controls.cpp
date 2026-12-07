@@ -8,12 +8,14 @@ namespace aos {
 
 namespace {
 
+constexpr float kRadToDeg = 57.29577951308232f;
+
 ImU32 ColA(int r, int g, int b, float a) {
     int ai = static_cast<int>(std::clamp(a, 0.0f, 1.0f) * 255.0f);
     return IM_COL32(r, g, b, ai);
 }
 
-// Draws a crisp rounded capsule pill button (SELECT, START, L, R) matching the classic GBA overlay style
+// Draws a crisp rounded capsule pill button (SELECT, START, L, R, Pause)
 void DrawCapsulePill(
     ImDrawList* dl,
     const ImVec2& rMin,
@@ -44,108 +46,71 @@ void DrawCapsulePill(
     }
 }
 
-// Draws the classic circular-ring GBA Cross D-Pad (matching reference design)
-void DrawClassicGbaDpad(
+// Draws one well-spaced SotN-style directional pad in the clean matte-charcoal/silver aesthetic
+void DrawSpacedDpadPad(
     ImDrawList* dl,
-    const ImVec2& c,
-    float ringR,
-    bool dUp,
-    bool dDown,
-    bool dLeft,
-    bool dRight,
+    const ImVec2& center,
+    float dirX,
+    float dirY,
+    float innerGap,
+    float armLen,
+    float armHalfW,
+    bool lit,
     float alpha
 ) {
-    const bool anyPressed = dUp || dDown || dLeft || dRight;
+    ImVec2 fwd(dirX, dirY);
+    ImVec2 perp(-dirY, dirX);
 
-    // 1. Crisp outer circle ring
-    dl->AddCircleFilled(c, ringR, ColA(12, 13, 16, 0.34f * alpha), 56);
-    dl->AddCircle(c, ringR, anyPressed ? ColA(232, 236, 244, 0.98f * alpha) : ColA(196, 200, 208, 0.90f * alpha), 56, 2.3f);
-
-    // 2. Classic rounded cross arms inside the circle
-    const float armOut   = ringR * 0.86f;
-    const float armHalfW = ringR * 0.295f;
-    const float cornerR  = armHalfW * 0.38f;
-    const float hubHalf  = armHalfW * 0.68f;
-
-    ImU32 baseFill    = ColA(30, 31, 36, 0.88f * alpha);
-    ImU32 litFill     = ColA(76, 84, 98, 0.94f * alpha);
-    ImU32 rimCol      = ColA(194, 198, 206, 0.92f * alpha);
-    ImU32 dividerCol  = ColA(118, 122, 132, 0.58f * alpha);
-
-    // Vertical bar (Up + Down) & Horizontal bar (Left + Right) base fill
-    dl->AddRectFilled(
-        ImVec2(c.x - armHalfW, c.y - armOut),
-        ImVec2(c.x + armHalfW, c.y + armOut),
-        baseFill, cornerR
-    );
-    dl->AddRectFilled(
-        ImVec2(c.x - armOut, c.y - armHalfW),
-        ImVec2(c.x + armOut, c.y + armHalfW),
-        baseFill, cornerR
-    );
-
-    // Highlight individual pressed arms
-    if (dUp) {
-        dl->AddRectFilled(ImVec2(c.x - armHalfW, c.y - armOut), ImVec2(c.x + armHalfW, c.y - hubHalf), litFill, cornerR, ImDrawFlags_RoundCornersTop);
-    }
-    if (dDown) {
-        dl->AddRectFilled(ImVec2(c.x - armHalfW, c.y + hubHalf), ImVec2(c.x + armHalfW, c.y + armOut), litFill, cornerR, ImDrawFlags_RoundCornersBottom);
-    }
-    if (dLeft) {
-        dl->AddRectFilled(ImVec2(c.x - armOut, c.y - armHalfW), ImVec2(c.x - hubHalf, c.y + armHalfW), litFill, cornerR, ImDrawFlags_RoundCornersLeft);
-    }
-    if (dRight) {
-        dl->AddRectFilled(ImVec2(c.x + hubHalf, c.y - armHalfW), ImVec2(c.x + armOut, c.y + armHalfW), litFill, cornerR, ImDrawFlags_RoundCornersRight);
-    }
-
-    // Crisp outline around the cross
-    dl->AddRect(ImVec2(c.x - armHalfW, c.y - armOut), ImVec2(c.x + armHalfW, c.y + armOut), rimCol, cornerR, 0, 2.0f);
-    dl->AddRect(ImVec2(c.x - armOut, c.y - armHalfW), ImVec2(c.x + armOut, c.y + armHalfW), rimCol, cornerR, 0, 2.0f);
-    // Re-fill inner intersection so internal rectangle borders don't cut through the center
-    dl->AddRectFilled(
-        ImVec2(c.x - armHalfW + 1.5f, c.y - armHalfW + 1.5f),
-        ImVec2(c.x + armHalfW - 1.5f, c.y + armHalfW - 1.5f),
-        baseFill, 0.0f
-    );
-
-    // Subtle diagonal segment dividers meeting the center pivot (exact reference detail!)
-    dl->AddLine(ImVec2(c.x - armHalfW, c.y - armHalfW), ImVec2(c.x - hubHalf * 0.72f, c.y - hubHalf * 0.72f), dividerCol, 1.4f);
-    dl->AddLine(ImVec2(c.x + armHalfW, c.y - armHalfW), ImVec2(c.x + hubHalf * 0.72f, c.y - hubHalf * 0.72f), dividerCol, 1.4f);
-    dl->AddLine(ImVec2(c.x - armHalfW, c.y + armHalfW), ImVec2(c.x - hubHalf * 0.72f, c.y + hubHalf * 0.72f), dividerCol, 1.4f);
-    dl->AddLine(ImVec2(c.x + armHalfW, c.y + armHalfW), ImVec2(c.x + hubHalf * 0.72f, c.y + hubHalf * 0.72f), dividerCol, 1.4f);
-
-    // Dark recessed rounded-square center pivot
-    dl->AddRectFilled(
-        ImVec2(c.x - hubHalf * 0.78f, c.y - hubHalf * 0.78f),
-        ImVec2(c.x + hubHalf * 0.78f, c.y + hubHalf * 0.78f),
-        ColA(10, 11, 14, 0.94f * alpha),
-        hubHalf * 0.42f
-    );
-
-    // Crisp solid white directional triangles (Up, Down, Left, Right)
-    const float triDist = ringR * 0.62f;
-    const float triH    = ringR * 0.145f;
-    const float triW    = ringR * 0.155f;
-
-    auto drawTri = [&](float dx, float dy, bool lit) {
-        ImVec2 fwd(dx, dy);
-        ImVec2 perp(-dy, dx);
-        ImVec2 tip(c.x + fwd.x * (triDist + triH * 0.65f), c.y + fwd.y * (triDist + triH * 0.65f));
-        ImVec2 b1(c.x + fwd.x * (triDist - triH * 0.55f) + perp.x * triW,
-                  c.y + fwd.y * (triDist - triH * 0.55f) + perp.y * triW);
-        ImVec2 b2(c.x + fwd.x * (triDist - triH * 0.55f) - perp.x * triW,
-                  c.y + fwd.y * (triDist - triH * 0.55f) - perp.y * triW);
-        ImU32 tCol = lit ? ColA(255, 255, 255, 1.0f * alpha) : ColA(224, 228, 234, 0.94f * alpha);
-        dl->AddTriangleFilled(tip, b1, b2, tCol);
+    auto pt = [&](float along, float side) -> ImVec2 {
+        return ImVec2(center.x + fwd.x * along + perp.x * side,
+                      center.y + fwd.y * along + perp.y * side);
     };
 
-    drawTri( 0.0f, -1.0f, dUp);
-    drawTri( 0.0f,  1.0f, dDown);
-    drawTri(-1.0f,  0.0f, dLeft);
-    drawTri( 1.0f,  0.0f, dRight);
+    const float tipAlong = innerGap;
+    const float midAlong = innerGap + armLen * 0.30f;
+    const float endAlong = innerGap + armLen;
+    const float bevelW   = armHalfW * 0.78f;
+
+    ImVec2 poly[7] = {
+        pt(tipAlong, 0.0f),
+        pt(midAlong, armHalfW),
+        pt(endAlong - armHalfW * 0.24f, armHalfW),
+        pt(endAlong, bevelW),
+        pt(endAlong, -bevelW),
+        pt(endAlong - armHalfW * 0.24f, -armHalfW),
+        pt(midAlong, -armHalfW)
+    };
+
+    ImU32 fillCol = lit ? ColA(78, 86, 102, 0.94f * alpha) : ColA(30, 31, 36, 0.86f * alpha);
+    ImU32 rimCol  = lit ? ColA(248, 250, 255, 1.00f * alpha) : ColA(196, 200, 208, 0.92f * alpha);
+
+    dl->AddConvexPolyFilled(poly, 7, fillCol);
+    dl->AddPolyline(poly, 7, rimCol, ImDrawFlags_Closed, lit ? 2.6f : 2.0f);
+
+    // Crisp white directional arrow centered on the pad
+    const float triCenter = innerGap + armLen * 0.60f;
+    const float triH      = armLen * 0.23f;
+    const float triW      = armHalfW * 0.44f;
+    ImVec2 tip = pt(triCenter + triH * 0.65f, 0.0f);
+    ImVec2 b1  = pt(triCenter - triH * 0.55f, triW);
+    ImVec2 b2  = pt(triCenter - triH * 0.55f, -triW);
+    ImU32 arrowCol = lit ? ColA(255, 255, 255, 1.0f * alpha) : ColA(224, 228, 234, 0.94f * alpha);
+    dl->AddTriangleFilled(tip, b1, b2, arrowCol);
 }
 
-// Draws a large classic GBA A / B circular button (matching reference design)
+// Corner diagonal indicator triangle (SotN Mobile ergonomics)
+void DrawDiagCorner(ImDrawList* dl, const ImVec2& center, float dx, float dy, float dist, float sz, bool lit, float alpha) {
+    ImVec2 base(center.x + dx * dist, center.y + dy * dist);
+    ImVec2 p1(base.x + dx * sz, base.y + dy * sz);
+    ImVec2 p2(base.x - dx * sz * 0.35f, base.y + dy * sz);
+    ImVec2 p3(base.x + dx * sz, base.y - dy * sz * 0.35f);
+    ImU32 fillCol = lit ? ColA(110, 118, 136, 0.92f * alpha) : ColA(24, 25, 30, 0.56f * alpha);
+    ImU32 rimCol  = lit ? ColA(245, 248, 255, 0.98f * alpha) : ColA(168, 174, 184, 0.58f * alpha);
+    dl->AddTriangleFilled(p1, p2, p3, fillCol);
+    dl->AddTriangle(p1, p2, p3, rimCol, 1.4f);
+}
+
+// Draws a large classic GBA A / B circular button
 void DrawClassicFaceButton(
     ImDrawList* dl,
     const ImVec2& c,
@@ -228,7 +193,8 @@ bool TouchControls::UpdateAndRender(
     const float btnMul   = std::clamp(cfg.touchButtonsScale, 0.70f, 1.50f);
     const float hMargin  = std::clamp(cfg.touchHorizontalMargin, 0.0f, 0.12f) * vpSize.x;
     const float vOffset  = std::clamp(cfg.touchVerticalOffset, 0.0f, 0.25f) * vpSize.y;
-    const float baseUnit = std::min(vpSize.x, vpSize.y) * 0.01f * scale;
+    const float minDim   = std::min(vpSize.x, vpSize.y);
+    const float baseUnit = minDim * 0.01f * scale;
 
     std::vector<ImVec2> points;
     points.reserve(fingers_.size() + 1);
@@ -262,12 +228,13 @@ bool TouchControls::UpdateAndRender(
     ImFont* labelFont = theme.FontSmall();
 
     // =========================================================================
-    // 1. LEFT SIDE: Classic Circular-Ring Cross D-Pad
+    // 1. LEFT SIDE: SotN-style Well-Spaced 8-Way D-Pad (Zero Misclicks!)
+    //    Scales freely with touchScale * touchDpadScale on any DPI/resolution.
     // =========================================================================
-    const float dpadR = std::clamp(baseUnit * 19.5f * dpadMul, 68.0f, 185.0f);
+    const float dpadR = std::clamp(minDim * 0.195f * scale * dpadMul, minDim * 0.10f, minDim * 0.36f);
     const ImVec2 dpadCenter(
-        vpPos.x + hMargin + dpadR + baseUnit * 2.5f,
-        vpPos.y + vpSize.y - vOffset - dpadR - baseUnit * 2.5f
+        vpPos.x + hMargin + dpadR + minDim * 0.025f,
+        vpPos.y + vpSize.y - vOffset - dpadR - minDim * 0.025f
     );
 
     bool dUp = false, dDown = false, dLeft = false, dRight = false;
@@ -275,13 +242,27 @@ bool TouchControls::UpdateAndRender(
         float dx = p.x - dpadCenter.x;
         float dy = p.y - dpadCenter.y;
         float dist = std::sqrt(dx * dx + dy * dy);
-        if (dist <= dpadR * 1.35f && dist > dpadR * 0.16f) {
-            float nx = dx / dist;
-            float ny = dy / dist;
-            if (nx < -0.35f) dLeft  = true;
-            if (nx >  0.35f) dRight = true;
-            if (ny < -0.35f) dUp    = true;
-            if (ny >  0.35f) dDown  = true;
+        // Generous outer radius, crisp center deadzone, and wide 60-degree pure cardinal zones
+        // so walking Left/Right never accidentally triggers Up or Down!
+        if (dist <= dpadR * 1.38f && dist >= dpadR * 0.18f) {
+            float deg = std::atan2(dy, dx) * kRadToDeg; // -180..180
+            if (deg >= -30.0f && deg <= 30.0f) {
+                dRight = true;
+            } else if (deg > 30.0f && deg < 60.0f) {
+                dRight = true; dDown = true;
+            } else if (deg >= 60.0f && deg <= 120.0f) {
+                dDown = true;
+            } else if (deg > 120.0f && deg < 150.0f) {
+                dDown = true; dLeft = true;
+            } else if (deg >= 150.0f || deg <= -150.0f) {
+                dLeft = true;
+            } else if (deg > -150.0f && deg < -120.0f) {
+                dLeft = true; dUp = true;
+            } else if (deg >= -120.0f && deg <= -60.0f) {
+                dUp = true;
+            } else {
+                dUp = true; dRight = true;
+            }
         }
     }
 
@@ -290,19 +271,36 @@ bool TouchControls::UpdateAndRender(
     input.SetTouchActionState("left",  dLeft);
     input.SetTouchActionState("right", dRight);
 
-    DrawClassicGbaDpad(drawList, dpadCenter, dpadR, dUp, dDown, dLeft, dRight, alpha);
+    // Wide spacing between the 4 directional pads (SotN Mobile ergonomics)
+    const float innerGap = dpadR * 0.28f;
+    const float armLen   = dpadR * 0.72f;
+    const float armHalfW = dpadR * 0.28f;
+
+    DrawSpacedDpadPad(drawList, dpadCenter,  0.0f, -1.0f, innerGap, armLen, armHalfW, dUp,    alpha);
+    DrawSpacedDpadPad(drawList, dpadCenter,  0.0f,  1.0f, innerGap, armLen, armHalfW, dDown,  alpha);
+    DrawSpacedDpadPad(drawList, dpadCenter, -1.0f,  0.0f, innerGap, armLen, armHalfW, dLeft,  alpha);
+    DrawSpacedDpadPad(drawList, dpadCenter,  1.0f,  0.0f, innerGap, armLen, armHalfW, dRight, alpha);
+
+    // Subtle corner diagonal indicators
+    const float diagDist = dpadR * 0.64f;
+    const float diagSz   = dpadR * 0.19f;
+    DrawDiagCorner(drawList, dpadCenter, -1.0f, -1.0f, diagDist, diagSz, dUp && dLeft,    alpha);
+    DrawDiagCorner(drawList, dpadCenter,  1.0f, -1.0f, diagDist, diagSz, dUp && dRight,   alpha);
+    DrawDiagCorner(drawList, dpadCenter, -1.0f,  1.0f, diagDist, diagSz, dDown && dLeft,  alpha);
+    DrawDiagCorner(drawList, dpadCenter,  1.0f,  1.0f, diagDist, diagSz, dDown && dRight, alpha);
 
     // =========================================================================
     // 2. RIGHT SIDE: Classic GBA Tilted B (lower-left) and A (upper-right)
+    //    Scales freely with touchScale * touchButtonsScale on any DPI/resolution.
     // =========================================================================
-    const float btnR = std::clamp(baseUnit * 9.8f * btnMul, 36.0f, 96.0f);
+    const float btnR = std::clamp(minDim * 0.092f * scale * btnMul, minDim * 0.05f, minDim * 0.18f);
     const ImVec2 aCenter(
-        vpPos.x + vpSize.x - hMargin - btnR - baseUnit * 2.5f,
-        vpPos.y + vpSize.y - vOffset - btnR * 2.05f - baseUnit * 2.5f
+        vpPos.x + vpSize.x - hMargin - btnR - minDim * 0.025f,
+        vpPos.y + vpSize.y - vOffset - btnR * 2.10f - minDim * 0.025f
     );
     const ImVec2 bCenter(
-        aCenter.x - btnR * 1.92f,
-        aCenter.y + btnR * 1.02f
+        aCenter.x - btnR * 1.98f,
+        aCenter.y + btnR * 1.04f
     );
 
     bool aPressed = hitCircle(aCenter, btnR * 1.18f);
@@ -317,53 +315,53 @@ bool TouchControls::UpdateAndRender(
     // =========================================================================
     // 3. TOP-LEFT (L) & TOP-RIGHT (R) SHOULDER CAPSULE PILLS
     // =========================================================================
-    const float shoulderW = std::clamp(baseUnit * 16.5f, 76.0f, 152.0f);
-    const float shoulderH = std::clamp(baseUnit * 6.4f,  30.0f, 58.0f);
-    const float shoulderY = vpPos.y + baseUnit * 3.0f;
+    const float shoulderW = std::clamp(baseUnit * 16.5f, minDim * 0.10f, minDim * 0.28f);
+    const float shoulderH = std::clamp(baseUnit * 6.4f,  minDim * 0.042f, minDim * 0.11f);
+    const float shoulderY = vpPos.y + minDim * 0.028f;
 
-    ImVec2 lMin(vpPos.x + hMargin + baseUnit * 2.5f, shoulderY);
+    ImVec2 lMin(vpPos.x + hMargin + minDim * 0.025f, shoulderY);
     ImVec2 lMax(lMin.x + shoulderW, shoulderY + shoulderH);
-    bool lPressed = hitRect(ImVec2(lMin.x - 8.0f, lMin.y - 8.0f), ImVec2(lMax.x + 8.0f, lMax.y + 8.0f));
+    bool lPressed = hitRect(ImVec2(lMin.x - 10.0f, lMin.y - 10.0f), ImVec2(lMax.x + 10.0f, lMax.y + 10.0f));
     input.SetTouchActionState("l", lPressed);
     DrawCapsulePill(drawList, lMin, lMax, "L", boldFont, shoulderH * 0.56f, lPressed, alpha);
 
-    ImVec2 rMax(vpPos.x + vpSize.x - hMargin - baseUnit * 2.5f, shoulderY + shoulderH);
+    ImVec2 rMax(vpPos.x + vpSize.x - hMargin - minDim * 0.025f, shoulderY + shoulderH);
     ImVec2 rMin(rMax.x - shoulderW, shoulderY);
-    bool rPressed = hitRect(ImVec2(rMin.x - 8.0f, rMin.y - 8.0f), ImVec2(rMax.x + 8.0f, rMax.y + 8.0f));
+    bool rPressed = hitRect(ImVec2(rMin.x - 10.0f, rMin.y - 10.0f), ImVec2(rMax.x + 10.0f, rMax.y + 10.0f));
     input.SetTouchActionState("r", rPressed);
     DrawCapsulePill(drawList, rMin, rMax, "R", boldFont, shoulderH * 0.56f, rPressed, alpha);
 
     // =========================================================================
-    // 4. BOTTOM-CENTER: SELECT and START Capsule Pills (matching reference!)
+    // 4. BOTTOM-CENTER: SELECT and START Capsule Pills
     // =========================================================================
-    const float pillW   = std::clamp(baseUnit * 17.5f, 80.0f, 156.0f);
-    const float pillH   = std::clamp(baseUnit * 5.8f,  28.0f, 52.0f);
-    const float pillGap = std::clamp(baseUnit * 5.0f,  18.0f, 48.0f);
+    const float pillW   = std::clamp(baseUnit * 17.5f, minDim * 0.11f, minDim * 0.28f);
+    const float pillH   = std::clamp(baseUnit * 5.8f,  minDim * 0.040f, minDim * 0.10f);
+    const float pillGap = std::clamp(baseUnit * 5.0f,  minDim * 0.025f, minDim * 0.09f);
     const float totalW  = pillW * 2.0f + pillGap;
     const float pillX   = vpPos.x + (vpSize.x - totalW) * 0.5f;
-    const float pillY   = vpPos.y + vpSize.y - pillH - baseUnit * 2.2f;
+    const float pillY   = vpPos.y + vpSize.y - pillH - minDim * 0.022f;
 
     ImVec2 selMin(pillX, pillY);
     ImVec2 selMax(pillX + pillW, pillY + pillH);
-    bool selPressed = hitRect(ImVec2(selMin.x - 6.0f, selMin.y - 8.0f), ImVec2(selMax.x + 6.0f, selMax.y + 6.0f));
+    bool selPressed = hitRect(ImVec2(selMin.x - 8.0f, selMin.y - 10.0f), ImVec2(selMax.x + 8.0f, selMax.y + 8.0f));
     input.SetTouchActionState("select", selPressed);
     DrawCapsulePill(drawList, selMin, selMax, "SELECT", labelFont, pillH * 0.46f, selPressed, alpha);
 
     ImVec2 stMin(pillX + pillW + pillGap, pillY);
     ImVec2 stMax(stMin.x + pillW, pillY + pillH);
-    bool stPressed = hitRect(ImVec2(stMin.x - 6.0f, stMin.y - 8.0f), ImVec2(stMax.x + 6.0f, stMax.y + 6.0f));
+    bool stPressed = hitRect(ImVec2(stMin.x - 8.0f, stMin.y - 10.0f), ImVec2(stMax.x + 8.0f, stMax.y + 8.0f));
     input.SetTouchActionState("start", stPressed);
     DrawCapsulePill(drawList, stMin, stMax, "START", labelFont, pillH * 0.46f, stPressed, alpha);
 
     // =========================================================================
     // 5. TOP-CENTER: Clean Minimal Pause / Settings Pill ("||")
     // =========================================================================
-    const float menuW = std::clamp(baseUnit * 11.0f, 54.0f, 102.0f);
-    const float menuH = std::clamp(baseUnit * 5.0f,  26.0f, 44.0f);
-    ImVec2 menuMin(vpPos.x + (vpSize.x - menuW) * 0.5f, vpPos.y + baseUnit * 1.8f);
+    const float menuW = std::clamp(baseUnit * 11.0f, minDim * 0.075f, minDim * 0.19f);
+    const float menuH = std::clamp(baseUnit * 5.0f,  minDim * 0.036f, minDim * 0.09f);
+    ImVec2 menuMin(vpPos.x + (vpSize.x - menuW) * 0.5f, vpPos.y + minDim * 0.018f);
     ImVec2 menuMax(menuMin.x + menuW, menuMin.y + menuH);
 
-    bool menuPressed = hitRect(ImVec2(menuMin.x - 10.0f, menuMin.y - 6.0f), ImVec2(menuMax.x + 10.0f, menuMax.y + 10.0f));
+    bool menuPressed = hitRect(ImVec2(menuMin.x - 12.0f, menuMin.y - 8.0f), ImVec2(menuMax.x + 12.0f, menuMax.y + 12.0f));
     DrawCapsulePill(drawList, menuMin, menuMax, nullptr, labelFont, 0.0f, menuPressed, alpha);
 
     // Crisp "||" bars centered in the top pill

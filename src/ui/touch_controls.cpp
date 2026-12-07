@@ -8,226 +8,174 @@ namespace aos {
 
 namespace {
 
-constexpr float kPi = 3.14159265358979323846f;
-
 ImU32 ColA(int r, int g, int b, float a) {
     int ai = static_cast<int>(std::clamp(a, 0.0f, 1.0f) * 255.0f);
     return IM_COL32(r, g, b, ai);
 }
 
-// Carved beveled pentagonal D-Pad arm (SotN Mobile style in Aria of Sorrow eclipse stone)
-void DrawDpadArm(ImDrawList* dl, const ImVec2& center, float dirX, float dirY, float armLen, float armHalfW, float innerGap, bool lit, float alpha) {
-    ImVec2 fwd(dirX, dirY);
-    ImVec2 perp(-dirY, dirX);
+// Draws a crisp rounded capsule pill button (SELECT, START, L, R) matching the classic GBA overlay style
+void DrawCapsulePill(
+    ImDrawList* dl,
+    const ImVec2& rMin,
+    const ImVec2& rMax,
+    const char* label,
+    ImFont* font,
+    float fontSize,
+    bool pressed,
+    float alpha
+) {
+    const float h = rMax.y - rMin.y;
+    const float rounding = h * 0.5f;
 
-    auto pt = [&](float along, float side) -> ImVec2 {
-        return ImVec2(center.x + fwd.x * along + perp.x * side,
-                      center.y + fwd.y * along + perp.y * side);
-    };
+    ImU32 fillCol = pressed ? ColA(72, 78, 92, 0.92f * alpha) : ColA(28, 29, 34, 0.84f * alpha);
+    ImU32 rimCol  = pressed ? ColA(245, 248, 255, 1.00f * alpha) : ColA(196, 200, 208, 0.92f * alpha);
+    ImU32 textCol = pressed ? ColA(255, 255, 255, 1.00f * alpha) : ColA(236, 238, 244, 0.96f * alpha);
 
-    const float tipAlong  = innerGap;
-    const float midAlong  = innerGap + armLen * 0.34f;
-    const float endAlong  = innerGap + armLen;
-    const float bevelW    = armHalfW * 0.78f;
+    dl->AddRectFilled(rMin, rMax, fillCol, rounding);
+    dl->AddRect(rMin, rMax, rimCol, rounding, 0, pressed ? 2.6f : 2.1f);
 
-    ImVec2 poly[6] = {
-        pt(tipAlong, 0.0f),
-        pt(midAlong, armHalfW),
-        pt(endAlong - armHalfW * 0.22f, armHalfW),
-        pt(endAlong, bevelW),
-        pt(endAlong, -bevelW),
-        pt(endAlong - armHalfW * 0.22f, -armHalfW),
-    };
-    // Complete 7-point carved stone pentagon/hexagon pointing inward
-    ImVec2 carved[7] = {
-        pt(tipAlong, 0.0f),
-        pt(midAlong, armHalfW),
-        pt(endAlong - armHalfW * 0.22f, armHalfW),
-        pt(endAlong, bevelW),
-        pt(endAlong, -bevelW),
-        pt(endAlong - armHalfW * 0.22f, -armHalfW),
-        pt(midAlong, -armHalfW)
-    };
-    (void)poly;
-
-    ImU32 fillCol   = lit ? ColA(58, 112, 174, 0.88f * alpha) : ColA(22, 32, 52, 0.78f * alpha);
-    ImU32 outerRim  = lit ? ColA(196, 232, 255, 0.98f * alpha) : ColA(148, 186, 224, 0.85f * alpha);
-    ImU32 innerRim  = lit ? ColA(126, 188, 245, 0.72f * alpha) : ColA(64, 92, 128, 0.45f * alpha);
-
-    dl->AddConvexPolyFilled(carved, 7, fillCol);
-    dl->AddPolyline(carved, 7, outerRim, ImDrawFlags_Closed, lit ? 2.4f : 1.7f);
-
-    // Subtle recessed chevron groove inside each carved pad
-    ImVec2 cTip = pt(innerGap + armLen * 0.78f, 0.0f);
-    ImVec2 cL   = pt(innerGap + armLen * 0.50f, armHalfW * 0.44f);
-    ImVec2 cR   = pt(innerGap + armLen * 0.50f, -armHalfW * 0.44f);
-    dl->AddTriangleFilled(cTip, cL, cR, innerRim);
+    if (label && label[0] != '\0' && font) {
+        ImVec2 tsz = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, label);
+        ImVec2 tPos(
+            (rMin.x + rMax.x - tsz.x) * 0.5f,
+            (rMin.y + rMax.y - tsz.y) * 0.5f
+        );
+        dl->AddText(font, fontSize, tPos, textCol, label);
+    }
 }
 
-// Corner diagonal indicator triangle (SotN Mobile style)
-void DrawDiagCorner(ImDrawList* dl, const ImVec2& center, float dx, float dy, float dist, float sz, bool lit, float alpha) {
-    ImVec2 base(center.x + dx * dist, center.y + dy * dist);
-    ImVec2 p1(base.x + dx * sz, base.y + dy * sz);
-    ImVec2 p2(base.x - dx * sz * 0.35f, base.y + dy * sz);
-    ImVec2 p3(base.x + dx * sz, base.y - dy * sz * 0.35f);
-    ImU32 fillCol = lit ? ColA(126, 194, 252, 0.90f * alpha) : ColA(16, 24, 40, 0.58f * alpha);
-    ImU32 rimCol  = lit ? ColA(210, 240, 255, 0.96f * alpha) : ColA(122, 162, 204, 0.55f * alpha);
-    dl->AddTriangleFilled(p1, p2, p3, fillCol);
-    dl->AddTriangle(p1, p2, p3, rimCol, 1.3f);
+// Draws the classic circular-ring GBA Cross D-Pad (matching reference design)
+void DrawClassicGbaDpad(
+    ImDrawList* dl,
+    const ImVec2& c,
+    float ringR,
+    bool dUp,
+    bool dDown,
+    bool dLeft,
+    bool dRight,
+    float alpha
+) {
+    const bool anyPressed = dUp || dDown || dLeft || dRight;
+
+    // 1. Crisp outer circle ring
+    dl->AddCircleFilled(c, ringR, ColA(12, 13, 16, 0.34f * alpha), 56);
+    dl->AddCircle(c, ringR, anyPressed ? ColA(232, 236, 244, 0.98f * alpha) : ColA(196, 200, 208, 0.90f * alpha), 56, 2.3f);
+
+    // 2. Classic rounded cross arms inside the circle
+    const float armOut   = ringR * 0.86f;
+    const float armHalfW = ringR * 0.295f;
+    const float cornerR  = armHalfW * 0.38f;
+    const float hubHalf  = armHalfW * 0.68f;
+
+    ImU32 baseFill    = ColA(30, 31, 36, 0.88f * alpha);
+    ImU32 litFill     = ColA(76, 84, 98, 0.94f * alpha);
+    ImU32 rimCol      = ColA(194, 198, 206, 0.92f * alpha);
+    ImU32 dividerCol  = ColA(118, 122, 132, 0.58f * alpha);
+
+    // Vertical bar (Up + Down) & Horizontal bar (Left + Right) base fill
+    dl->AddRectFilled(
+        ImVec2(c.x - armHalfW, c.y - armOut),
+        ImVec2(c.x + armHalfW, c.y + armOut),
+        baseFill, cornerR
+    );
+    dl->AddRectFilled(
+        ImVec2(c.x - armOut, c.y - armHalfW),
+        ImVec2(c.x + armOut, c.y + armHalfW),
+        baseFill, cornerR
+    );
+
+    // Highlight individual pressed arms
+    if (dUp) {
+        dl->AddRectFilled(ImVec2(c.x - armHalfW, c.y - armOut), ImVec2(c.x + armHalfW, c.y - hubHalf), litFill, cornerR, ImDrawFlags_RoundCornersTop);
+    }
+    if (dDown) {
+        dl->AddRectFilled(ImVec2(c.x - armHalfW, c.y + hubHalf), ImVec2(c.x + armHalfW, c.y + armOut), litFill, cornerR, ImDrawFlags_RoundCornersBottom);
+    }
+    if (dLeft) {
+        dl->AddRectFilled(ImVec2(c.x - armOut, c.y - armHalfW), ImVec2(c.x - hubHalf, c.y + armHalfW), litFill, cornerR, ImDrawFlags_RoundCornersLeft);
+    }
+    if (dRight) {
+        dl->AddRectFilled(ImVec2(c.x + hubHalf, c.y - armHalfW), ImVec2(c.x + armOut, c.y + armHalfW), litFill, cornerR, ImDrawFlags_RoundCornersRight);
+    }
+
+    // Crisp outline around the cross
+    dl->AddRect(ImVec2(c.x - armHalfW, c.y - armOut), ImVec2(c.x + armHalfW, c.y + armOut), rimCol, cornerR, 0, 2.0f);
+    dl->AddRect(ImVec2(c.x - armOut, c.y - armHalfW), ImVec2(c.x + armOut, c.y + armHalfW), rimCol, cornerR, 0, 2.0f);
+    // Re-fill inner intersection so internal rectangle borders don't cut through the center
+    dl->AddRectFilled(
+        ImVec2(c.x - armHalfW + 1.5f, c.y - armHalfW + 1.5f),
+        ImVec2(c.x + armHalfW - 1.5f, c.y + armHalfW - 1.5f),
+        baseFill, 0.0f
+    );
+
+    // Subtle diagonal segment dividers meeting the center pivot (exact reference detail!)
+    dl->AddLine(ImVec2(c.x - armHalfW, c.y - armHalfW), ImVec2(c.x - hubHalf * 0.72f, c.y - hubHalf * 0.72f), dividerCol, 1.4f);
+    dl->AddLine(ImVec2(c.x + armHalfW, c.y - armHalfW), ImVec2(c.x + hubHalf * 0.72f, c.y - hubHalf * 0.72f), dividerCol, 1.4f);
+    dl->AddLine(ImVec2(c.x - armHalfW, c.y + armHalfW), ImVec2(c.x - hubHalf * 0.72f, c.y + hubHalf * 0.72f), dividerCol, 1.4f);
+    dl->AddLine(ImVec2(c.x + armHalfW, c.y + armHalfW), ImVec2(c.x + hubHalf * 0.72f, c.y + hubHalf * 0.72f), dividerCol, 1.4f);
+
+    // Dark recessed rounded-square center pivot
+    dl->AddRectFilled(
+        ImVec2(c.x - hubHalf * 0.78f, c.y - hubHalf * 0.78f),
+        ImVec2(c.x + hubHalf * 0.78f, c.y + hubHalf * 0.78f),
+        ColA(10, 11, 14, 0.94f * alpha),
+        hubHalf * 0.42f
+    );
+
+    // Crisp solid white directional triangles (Up, Down, Left, Right)
+    const float triDist = ringR * 0.62f;
+    const float triH    = ringR * 0.145f;
+    const float triW    = ringR * 0.155f;
+
+    auto drawTri = [&](float dx, float dy, bool lit) {
+        ImVec2 fwd(dx, dy);
+        ImVec2 perp(-dy, dx);
+        ImVec2 tip(c.x + fwd.x * (triDist + triH * 0.65f), c.y + fwd.y * (triDist + triH * 0.65f));
+        ImVec2 b1(c.x + fwd.x * (triDist - triH * 0.55f) + perp.x * triW,
+                  c.y + fwd.y * (triDist - triH * 0.55f) + perp.y * triW);
+        ImVec2 b2(c.x + fwd.x * (triDist - triH * 0.55f) - perp.x * triW,
+                  c.y + fwd.y * (triDist - triH * 0.55f) - perp.y * triW);
+        ImU32 tCol = lit ? ColA(255, 255, 255, 1.0f * alpha) : ColA(224, 228, 234, 0.94f * alpha);
+        dl->AddTriangleFilled(tip, b1, b2, tCol);
+    };
+
+    drawTri( 0.0f, -1.0f, dUp);
+    drawTri( 0.0f,  1.0f, dDown);
+    drawTri(-1.0f,  0.0f, dLeft);
+    drawTri( 1.0f,  0.0f, dRight);
 }
 
-// Base gothic-eclipse circular medallion
-void DrawEclipseMedallion(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha, bool primary = false) {
-    // Outer soft lunar glow when pressed
+// Draws a large classic GBA A / B circular button (matching reference design)
+void DrawClassicFaceButton(
+    ImDrawList* dl,
+    const ImVec2& c,
+    float r,
+    const char* label,
+    ImFont* font,
+    bool pressed,
+    float alpha
+) {
+    ImU32 fillCol = pressed ? ColA(74, 80, 94, 0.94f * alpha) : ColA(30, 31, 36, 0.88f * alpha);
+    ImU32 rimCol  = pressed ? ColA(248, 250, 255, 1.00f * alpha) : ColA(198, 202, 210, 0.94f * alpha);
+    ImU32 textCol = pressed ? ColA(255, 255, 255, 1.00f * alpha) : ColA(235, 238, 244, 0.98f * alpha);
+
     if (pressed) {
-        dl->AddCircleFilled(c, r * 1.14f, ColA(110, 182, 250, 0.28f * alpha), 40);
+        dl->AddCircleFilled(c, r * 1.08f, ColA(200, 215, 235, 0.22f * alpha), 44);
     }
-    // Outer metallic shadow & body
-    dl->AddCircleFilled(c, r, pressed ? ColA(38, 76, 124, 0.92f * alpha) : (primary ? ColA(12, 22, 42, 0.88f * alpha) : ColA(18, 28, 46, 0.82f * alpha)), 40);
-    // Inner recessed dish
-    dl->AddCircleFilled(c, r * 0.84f, pressed ? ColA(52, 102, 162, 0.85f * alpha) : ColA(10, 17, 32, 0.72f * alpha), 36);
+    dl->AddCircleFilled(c, r, fillCol, 44);
+    dl->AddCircle(c, r, rimCol, 44, pressed ? 3.0f : 2.4f);
 
-    // Ornate double lunar-silver rim
-    dl->AddCircle(c, r, pressed ? ColA(212, 238, 255, 1.0f * alpha) : ColA(154, 192, 228, 0.88f * alpha), 40, primary ? 2.5f : 1.9f);
-    dl->AddCircle(c, r * 0.87f, pressed ? ColA(150, 210, 255, 0.85f * alpha) : ColA(92, 134, 178, 0.55f * alpha), 36, 1.1f);
-
-    if (primary) {
-        // Subtle gothic crescent filigree arcs flanking the big Jump medallion (SotN style)
-        dl->PathArcTo(c, r * 0.72f, kPi * 0.72f, kPi * 1.28f, 16);
-        dl->PathStroke(ColA(126, 181, 232, 0.45f * alpha), 0, 1.6f);
-        dl->PathArcTo(c, r * 0.72f, -kPi * 0.28f, kPi * 0.28f, 16);
-        dl->PathStroke(ColA(126, 181, 232, 0.45f * alpha), 0, 1.6f);
+    if (label && font) {
+        float fontSize = r * 0.95f;
+        ImVec2 tsz = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, label);
+        dl->AddText(
+            font,
+            fontSize,
+            ImVec2(c.x - tsz.x * 0.5f, c.y - tsz.y * 0.5f),
+            textCol,
+            label
+        );
     }
-}
-
-// Icon: Jump (Upward gothic wing/arrow like SotN bottom-right button)
-void DrawJumpEmblem(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha) {
-    ImU32 mainCol = pressed ? ColA(235, 248, 255, 1.0f * alpha) : ColA(188, 218, 246, 0.92f * alpha);
-    ImU32 fillCol = pressed ? ColA(126, 198, 255, 0.90f * alpha) : ColA(54, 88, 130, 0.82f * alpha);
-
-    ImVec2 arrow[4] = {
-        ImVec2(c.x, c.y - r * 0.50f),
-        ImVec2(c.x + r * 0.36f, c.y + r * 0.24f),
-        ImVec2(c.x, c.y + r * 0.04f),
-        ImVec2(c.x - r * 0.36f, c.y + r * 0.24f)
-    };
-    dl->AddConvexPolyFilled(arrow, 4, fillCol);
-    dl->AddPolyline(arrow, 4, mainCol, ImDrawFlags_Closed, 2.0f);
-
-    // Lower gothic finial
-    dl->AddLine(ImVec2(c.x, c.y + r * 0.14f), ImVec2(c.x, c.y + r * 0.44f), mainCol, 2.0f);
-    dl->AddCircleFilled(ImVec2(c.x, c.y + r * 0.46f), r * 0.07f, mainCol, 12);
-}
-
-// Icon: Sword / Attack (B button)
-void DrawSwordEmblem(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha) {
-    ImU32 bladeCol = pressed ? ColA(245, 252, 255, 1.0f * alpha) : ColA(205, 228, 250, 0.95f * alpha);
-    ImU32 guardCol = ColA(126, 181, 232, 0.95f * alpha);
-    ImU32 hiltCol  = ColA(170, 140, 100, 0.92f * alpha);
-
-    // Diagonal blade from bottom-left to top-right
-    ImVec2 tip(c.x + r * 0.46f, c.y - r * 0.46f);
-    ImVec2 base(c.x - r * 0.16f, c.y + r * 0.16f);
-    ImVec2 bL(c.x + r * 0.06f, c.y - r * 0.24f);
-    ImVec2 bR(c.x + r * 0.24f, c.y - r * 0.06f);
-    ImVec2 blade[4] = { tip, bR, base, bL };
-    dl->AddConvexPolyFilled(blade, 4, bladeCol);
-    dl->AddLine(base, tip, ColA(255, 255, 255, 0.75f * alpha), 1.4f);
-
-    // Crossguard
-    dl->AddLine(ImVec2(c.x - r * 0.34f, c.y - r * 0.02f), ImVec2(c.x + r * 0.02f, c.y + r * 0.34f), guardCol, 3.4f);
-    // Grip & pommel
-    dl->AddLine(base, ImVec2(c.x - r * 0.40f, c.y + r * 0.40f), hiltCol, 3.0f);
-    dl->AddCircleFilled(ImVec2(c.x - r * 0.44f, c.y + r * 0.44f), r * 0.10f, guardCol, 12);
-}
-
-// Icon: Guardian Soul (R button — glowing Aria of Sorrow spectral soul orb)
-void DrawSoulEmblem(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha) {
-    // Spectral outer halo
-    dl->AddCircleFilled(c, r * 0.54f, ColA(64, 152, 245, (pressed ? 0.55f : 0.32f) * alpha), 24);
-    // Flame/wisp upper tail
-    ImVec2 wisp[3] = {
-        ImVec2(c.x, c.y - r * 0.56f),
-        ImVec2(c.x + r * 0.26f, c.y - r * 0.08f),
-        ImVec2(c.x - r * 0.26f, c.y - r * 0.08f)
-    };
-    dl->AddTriangleFilled(wisp[0], wisp[1], wisp[2], ColA(118, 206, 255, 0.82f * alpha));
-    // Core soul sphere
-    dl->AddCircleFilled(ImVec2(c.x, c.y + r * 0.06f), r * 0.30f, ColA(155, 224, 255, 0.94f * alpha), 24);
-    dl->AddCircleFilled(ImVec2(c.x - r * 0.07f, c.y - r * 0.02f), r * 0.12f, ColA(245, 252, 255, 0.96f * alpha), 16);
-}
-
-// Icon: Backdash (L button — crescent moon + swift dash chevrons)
-void DrawBackdashEmblem(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha) {
-    ImU32 col = pressed ? ColA(240, 250, 255, 1.0f * alpha) : ColA(194, 222, 248, 0.92f * alpha);
-    float s = r * 0.36f;
-    // Double swift dash chevron "<<"
-    for (int i = 0; i < 2; ++i) {
-        float ox = (i == 0) ? -s * 0.36f : s * 0.34f;
-        dl->AddLine(ImVec2(c.x + ox + s * 0.42f, c.y - s * 0.65f), ImVec2(c.x + ox - s * 0.32f, c.y), col, 2.5f);
-        dl->AddLine(ImVec2(c.x + ox - s * 0.32f, c.y), ImVec2(c.x + ox + s * 0.42f, c.y + s * 0.65f), col, 2.5f);
-    }
-}
-
-// Icon: Solar Eclipse (START / In-game Status Menu — iconic Aria of Sorrow symbol!)
-void DrawEclipseEmblem(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha) {
-    // Glowing solar corona
-    dl->AddCircleFilled(c, r * 0.50f, ColA(140, 204, 255, (pressed ? 0.55f : 0.35f) * alpha), 28);
-    dl->AddCircle(c, r * 0.36f, ColA(220, 242, 255, 0.95f * alpha), 28, 2.2f);
-    // Dark eclipsed sun core
-    dl->AddCircleFilled(c, r * 0.30f, ColA(8, 13, 25, 0.96f * alpha), 24);
-    // Crescent shimmer on upper-right rim
-    dl->PathArcTo(c, r * 0.35f, -kPi * 0.65f, kPi * 0.15f, 16);
-    dl->PathStroke(ColA(245, 252, 255, 0.98f * alpha), 0, 2.6f);
-}
-
-// Icon: Map / Scroll (SELECT button — like SotN bottom-left scroll medallion)
-void DrawMapScrollEmblem(ImDrawList* dl, const ImVec2& c, float r, bool pressed, float alpha) {
-    ImU32 paper = pressed ? ColA(225, 242, 255, 0.96f * alpha) : ColA(182, 212, 238, 0.88f * alpha);
-    ImU32 rod   = ColA(126, 181, 232, 0.95f * alpha);
-    ImU32 line  = ColA(28, 48, 78, 0.85f * alpha);
-
-    float w = r * 0.44f;
-    float h = r * 0.48f;
-    dl->AddRectFilled(ImVec2(c.x - w, c.y - h * 0.72f), ImVec2(c.x + w, c.y + h * 0.72f), paper, 2.0f);
-    // Top & bottom scroll rollers
-    dl->AddRectFilled(ImVec2(c.x - w * 1.20f, c.y - h), ImVec2(c.x + w * 1.20f, c.y - h * 0.62f), rod, 2.5f);
-    dl->AddRectFilled(ImVec2(c.x - w * 1.20f, c.y + h * 0.62f), ImVec2(c.x + w * 1.20f, c.y + h), rod, 2.5f);
-    // Castle map mini-rooms inside scroll
-    dl->AddRectFilled(ImVec2(c.x - w * 0.55f, c.y - h * 0.28f), ImVec2(c.x + w * 0.15f, c.y + h * 0.02f), line, 1.0f);
-    dl->AddRectFilled(ImVec2(c.x - w * 0.10f, c.y + h * 0.04f), ImVec2(c.x + w * 0.55f, c.y + h * 0.34f), line, 1.0f);
-}
-
-// Top-Center Ornate Pause/Settings Crest (SotN Mobile top-center "||" crest in Aria of Sorrow style)
-void DrawTopPauseCrest(ImDrawList* dl, const ImVec2& rMin, const ImVec2& rMax, bool pressed, float alpha) {
-    ImVec2 c((rMin.x + rMax.x) * 0.5f, (rMin.y + rMax.y) * 0.5f);
-    float hw = (rMax.x - rMin.x) * 0.5f;
-    float hh = (rMax.y - rMin.y) * 0.5f;
-
-    // Ornate hexagonal gothic crest body
-    ImVec2 crest[6] = {
-        ImVec2(rMin.x + hw * 0.22f, rMin.y),
-        ImVec2(rMax.x - hw * 0.22f, rMin.y),
-        ImVec2(rMax.x, c.y),
-        ImVec2(rMax.x - hw * 0.26f, rMax.y),
-        ImVec2(rMin.x + hw * 0.26f, rMax.y),
-        ImVec2(rMin.x, c.y)
-    };
-
-    dl->AddConvexPolyFilled(crest, 6, pressed ? ColA(42, 84, 136, 0.94f * alpha) : ColA(11, 20, 38, 0.88f * alpha));
-    dl->AddPolyline(crest, 6, pressed ? ColA(220, 242, 255, 1.0f * alpha) : ColA(142, 188, 232, 0.92f * alpha), ImDrawFlags_Closed, 2.0f);
-
-    // Subtle filigree side wings
-    dl->AddLine(ImVec2(rMin.x - hw * 0.28f, c.y), ImVec2(rMin.x + 2.0f, c.y), ColA(126, 181, 232, 0.65f * alpha), 1.6f);
-    dl->AddLine(ImVec2(rMax.x - 2.0f, c.y), ImVec2(rMax.x + hw * 0.28f, c.y), ColA(126, 181, 232, 0.65f * alpha), 1.6f);
-
-    // Crisp Pause "||" bars
-    float barW = std::max(4.0f, hw * 0.14f);
-    float barH = hh * 0.52f;
-    float gap  = barW * 1.15f;
-    ImU32 barCol = pressed ? ColA(245, 252, 255, 1.0f * alpha) : ColA(208, 232, 252, 0.95f * alpha);
-    dl->AddRectFilled(ImVec2(c.x - gap - barW, c.y - barH), ImVec2(c.x - gap, c.y + barH), barCol, 2.0f);
-    dl->AddRectFilled(ImVec2(c.x + gap, c.y - barH), ImVec2(c.x + gap + barW, c.y + barH), barCol, 2.0f);
 }
 
 } // namespace
@@ -267,7 +215,6 @@ bool TouchControls::UpdateAndRender(
     const Theme& theme,
     bool hasController
 ) {
-    (void)theme;
     input.ClearTouchStates();
 
     if (!ShouldShow(cfg, hasController)) {
@@ -277,6 +224,10 @@ bool TouchControls::UpdateAndRender(
 
     const float alpha    = std::clamp(cfg.touchOpacity, 0.15f, 1.0f);
     const float scale    = std::clamp(cfg.touchScale, 0.65f, 1.50f);
+    const float dpadMul  = std::clamp(cfg.touchDpadScale, 0.70f, 1.50f);
+    const float btnMul   = std::clamp(cfg.touchButtonsScale, 0.70f, 1.50f);
+    const float hMargin  = std::clamp(cfg.touchHorizontalMargin, 0.0f, 0.12f) * vpSize.x;
+    const float vOffset  = std::clamp(cfg.touchVerticalOffset, 0.0f, 0.25f) * vpSize.y;
     const float baseUnit = std::min(vpSize.x, vpSize.y) * 0.01f * scale;
 
     std::vector<ImVec2> points;
@@ -307,13 +258,16 @@ bool TouchControls::UpdateAndRender(
         return false;
     };
 
+    ImFont* boldFont  = theme.FontLarge();
+    ImFont* labelFont = theme.FontSmall();
+
     // =========================================================================
-    // 1. LEFT SIDE: SotN-style Carved 8-Way Gothic D-Pad
+    // 1. LEFT SIDE: Classic Circular-Ring Cross D-Pad
     // =========================================================================
-    const float dpadRadius = std::clamp(baseUnit * 15.0f, 64.0f, 148.0f);
+    const float dpadR = std::clamp(baseUnit * 19.5f * dpadMul, 68.0f, 185.0f);
     const ImVec2 dpadCenter(
-        vpPos.x + dpadRadius + baseUnit * 4.5f,
-        vpPos.y + vpSize.y - dpadRadius - baseUnit * 4.2f
+        vpPos.x + hMargin + dpadR + baseUnit * 2.5f,
+        vpPos.y + vpSize.y - vOffset - dpadR - baseUnit * 2.5f
     );
 
     bool dUp = false, dDown = false, dLeft = false, dRight = false;
@@ -321,13 +275,13 @@ bool TouchControls::UpdateAndRender(
         float dx = p.x - dpadCenter.x;
         float dy = p.y - dpadCenter.y;
         float dist = std::sqrt(dx * dx + dy * dy);
-        if (dist <= dpadRadius * 1.32f && dist > dpadRadius * 0.16f) {
+        if (dist <= dpadR * 1.35f && dist > dpadR * 0.16f) {
             float nx = dx / dist;
             float ny = dy / dist;
-            if (nx < -0.36f) dLeft  = true;
-            if (nx >  0.36f) dRight = true;
-            if (ny < -0.36f) dUp    = true;
-            if (ny >  0.36f) dDown  = true;
+            if (nx < -0.35f) dLeft  = true;
+            if (nx >  0.35f) dRight = true;
+            if (ny < -0.35f) dUp    = true;
+            if (ny >  0.35f) dDown  = true;
         }
     }
 
@@ -336,113 +290,93 @@ bool TouchControls::UpdateAndRender(
     input.SetTouchActionState("left",  dLeft);
     input.SetTouchActionState("right", dRight);
 
-    const float innerGap = dpadRadius * 0.22f;
-    const float armLen   = dpadRadius * 0.78f;
-    const float armHalfW = dpadRadius * 0.27f;
-
-    DrawDpadArm(drawList, dpadCenter,  0.0f, -1.0f, armLen, armHalfW, innerGap, dUp,    alpha);
-    DrawDpadArm(drawList, dpadCenter,  0.0f,  1.0f, armLen, armHalfW, innerGap, dDown,  alpha);
-    DrawDpadArm(drawList, dpadCenter, -1.0f,  0.0f, armLen, armHalfW, innerGap, dLeft,  alpha);
-    DrawDpadArm(drawList, dpadCenter,  1.0f,  0.0f, armLen, armHalfW, innerGap, dRight, alpha);
-
-    // Subtle 4 diagonal corner triangles
-    const float diagDist = dpadRadius * 0.62f;
-    const float diagSz   = dpadRadius * 0.20f;
-    DrawDiagCorner(drawList, dpadCenter, -1.0f, -1.0f, diagDist, diagSz, dUp && dLeft,    alpha);
-    DrawDiagCorner(drawList, dpadCenter,  1.0f, -1.0f, diagDist, diagSz, dUp && dRight,   alpha);
-    DrawDiagCorner(drawList, dpadCenter, -1.0f,  1.0f, diagDist, diagSz, dDown && dLeft,  alpha);
-    DrawDiagCorner(drawList, dpadCenter,  1.0f,  1.0f, diagDist, diagSz, dDown && dRight, alpha);
+    DrawClassicGbaDpad(drawList, dpadCenter, dpadR, dUp, dDown, dLeft, dRight, alpha);
 
     // =========================================================================
-    // 2. UPPER-LEFT MEDALLION: L (Backdash) — like SotN's upper-left moon button
+    // 2. RIGHT SIDE: Classic GBA Tilted B (lower-left) and A (upper-right)
     // =========================================================================
-    const float smallR = std::clamp(baseUnit * 5.2f, 24.0f, 52.0f);
-    const ImVec2 lCenter(
-        vpPos.x + smallR + baseUnit * 3.5f,
-        dpadCenter.y - dpadRadius - smallR * 1.45f
+    const float btnR = std::clamp(baseUnit * 9.8f * btnMul, 36.0f, 96.0f);
+    const ImVec2 aCenter(
+        vpPos.x + vpSize.x - hMargin - btnR - baseUnit * 2.5f,
+        vpPos.y + vpSize.y - vOffset - btnR * 2.05f - baseUnit * 2.5f
     );
-    bool lPressed = hitCircle(lCenter, smallR * 1.20f);
+    const ImVec2 bCenter(
+        aCenter.x - btnR * 1.92f,
+        aCenter.y + btnR * 1.02f
+    );
+
+    bool aPressed = hitCircle(aCenter, btnR * 1.18f);
+    bool bPressed = hitCircle(bCenter, btnR * 1.18f);
+
+    input.SetTouchActionState("a", aPressed);
+    input.SetTouchActionState("b", bPressed);
+
+    DrawClassicFaceButton(drawList, bCenter, btnR, "B", boldFont, bPressed, alpha);
+    DrawClassicFaceButton(drawList, aCenter, btnR, "A", boldFont, aPressed, alpha);
+
+    // =========================================================================
+    // 3. TOP-LEFT (L) & TOP-RIGHT (R) SHOULDER CAPSULE PILLS
+    // =========================================================================
+    const float shoulderW = std::clamp(baseUnit * 16.5f, 76.0f, 152.0f);
+    const float shoulderH = std::clamp(baseUnit * 6.4f,  30.0f, 58.0f);
+    const float shoulderY = vpPos.y + baseUnit * 3.0f;
+
+    ImVec2 lMin(vpPos.x + hMargin + baseUnit * 2.5f, shoulderY);
+    ImVec2 lMax(lMin.x + shoulderW, shoulderY + shoulderH);
+    bool lPressed = hitRect(ImVec2(lMin.x - 8.0f, lMin.y - 8.0f), ImVec2(lMax.x + 8.0f, lMax.y + 8.0f));
     input.SetTouchActionState("l", lPressed);
-    DrawEclipseMedallion(drawList, lCenter, smallR, lPressed, alpha);
-    DrawBackdashEmblem(drawList, lCenter, smallR, lPressed, alpha);
+    DrawCapsulePill(drawList, lMin, lMax, "L", boldFont, shoulderH * 0.56f, lPressed, alpha);
+
+    ImVec2 rMax(vpPos.x + vpSize.x - hMargin - baseUnit * 2.5f, shoulderY + shoulderH);
+    ImVec2 rMin(rMax.x - shoulderW, shoulderY);
+    bool rPressed = hitRect(ImVec2(rMin.x - 8.0f, rMin.y - 8.0f), ImVec2(rMax.x + 8.0f, rMax.y + 8.0f));
+    input.SetTouchActionState("r", rPressed);
+    DrawCapsulePill(drawList, rMin, rMax, "R", boldFont, shoulderH * 0.56f, rPressed, alpha);
 
     // =========================================================================
-    // 3. BOTTOM-CENTER-LEFT MEDALLION: SELECT (Castle Map Scroll — SotN style)
+    // 4. BOTTOM-CENTER: SELECT and START Capsule Pills (matching reference!)
     // =========================================================================
-    const ImVec2 mapCenter(
-        dpadCenter.x + dpadRadius + smallR * 1.35f,
-        vpPos.y + vpSize.y - smallR - baseUnit * 3.2f
-    );
-    bool mapPressed = hitCircle(mapCenter, smallR * 1.20f);
-    input.SetTouchActionState("select", mapPressed);
-    DrawEclipseMedallion(drawList, mapCenter, smallR, mapPressed, alpha);
-    DrawMapScrollEmblem(drawList, mapCenter, smallR, mapPressed, alpha);
+    const float pillW   = std::clamp(baseUnit * 17.5f, 80.0f, 156.0f);
+    const float pillH   = std::clamp(baseUnit * 5.8f,  28.0f, 52.0f);
+    const float pillGap = std::clamp(baseUnit * 5.0f,  18.0f, 48.0f);
+    const float totalW  = pillW * 2.0f + pillGap;
+    const float pillX   = vpPos.x + (vpSize.x - totalW) * 0.5f;
+    const float pillY   = vpPos.y + vpSize.y - pillH - baseUnit * 2.2f;
 
-    // =========================================================================
-    // 4. RIGHT SIDE: SotN Mobile Curved Arc Action Medallions (Aria of Sorrow)
-    // =========================================================================
-    const float jumpR   = std::clamp(baseUnit * 8.6f, 38.0f, 84.0f); // Primary big bottom-right Jump (A)
-    const float actionR = std::clamp(baseUnit * 6.5f, 30.0f, 64.0f); // Sword (B) & Guardian Soul (R)
+    ImVec2 selMin(pillX, pillY);
+    ImVec2 selMax(pillX + pillW, pillY + pillH);
+    bool selPressed = hitRect(ImVec2(selMin.x - 6.0f, selMin.y - 8.0f), ImVec2(selMax.x + 6.0f, selMax.y + 6.0f));
+    input.SetTouchActionState("select", selPressed);
+    DrawCapsulePill(drawList, selMin, selMax, "SELECT", labelFont, pillH * 0.46f, selPressed, alpha);
 
-    const ImVec2 jumpCenter(
-        vpPos.x + vpSize.x - jumpR - baseUnit * 3.5f,
-        vpPos.y + vpSize.y - jumpR - baseUnit * 3.2f
-    );
-    // Sword (B) sits upper-left of Jump on the thumb arc
-    const ImVec2 swordCenter(
-        jumpCenter.x - jumpR * 1.48f,
-        jumpCenter.y - jumpR * 1.15f
-    );
-    // Guardian Soul (R) sits lower-left of Jump on the thumb arc
-    const ImVec2 soulCenter(
-        jumpCenter.x - jumpR * 1.72f,
-        jumpCenter.y + jumpR * 0.24f
-    );
-    // In-Game Status/Menu (START) sits directly above Jump (like SotN's upper-right relic button)
-    const ImVec2 startCenter(
-        jumpCenter.x + jumpR * 0.12f,
-        jumpCenter.y - jumpR * 2.15f
-    );
-
-    bool aPressed     = hitCircle(jumpCenter,  jumpR * 1.12f);
-    bool bPressed     = hitCircle(swordCenter, actionR * 1.15f);
-    bool rPressed     = hitCircle(soulCenter,  actionR * 1.15f);
-    bool startPressed = hitCircle(startCenter, smallR * 1.18f);
-
-    input.SetTouchActionState("a",     aPressed);
-    input.SetTouchActionState("b",     bPressed);
-    input.SetTouchActionState("r",     rPressed);
-    input.SetTouchActionState("start", startPressed);
-
-    DrawEclipseMedallion(drawList, jumpCenter,  jumpR,   aPressed,     alpha, true);
-    DrawJumpEmblem(drawList,       jumpCenter,  jumpR,   aPressed,     alpha);
-
-    DrawEclipseMedallion(drawList, swordCenter, actionR, bPressed,     alpha);
-    DrawSwordEmblem(drawList,      swordCenter, actionR, bPressed,     alpha);
-
-    DrawEclipseMedallion(drawList, soulCenter,  actionR, rPressed,     alpha);
-    DrawSoulEmblem(drawList,       soulCenter,  actionR, rPressed,     alpha);
-
-    DrawEclipseMedallion(drawList, startCenter, smallR,  startPressed, alpha);
-    DrawEclipseEmblem(drawList,    startCenter, smallR,  startPressed, alpha);
+    ImVec2 stMin(pillX + pillW + pillGap, pillY);
+    ImVec2 stMax(stMin.x + pillW, pillY + pillH);
+    bool stPressed = hitRect(ImVec2(stMin.x - 6.0f, stMin.y - 8.0f), ImVec2(stMax.x + 6.0f, stMax.y + 6.0f));
+    input.SetTouchActionState("start", stPressed);
+    DrawCapsulePill(drawList, stMin, stMax, "START", labelFont, pillH * 0.46f, stPressed, alpha);
 
     // =========================================================================
-    // 5. TOP-CENTER ORNATE PAUSE / SETTINGS CREST (SotN Mobile "||" header)
+    // 5. TOP-CENTER: Clean Minimal Pause / Settings Pill ("||")
     // =========================================================================
-    const float crestW = std::clamp(baseUnit * 14.5f, 76.0f, 138.0f);
-    const float crestH = std::clamp(baseUnit * 5.6f, 32.0f, 54.0f);
-    const ImVec2 crestMin(vpPos.x + (vpSize.x - crestW) * 0.5f, vpPos.y + baseUnit * 1.4f);
-    const ImVec2 crestMax(crestMin.x + crestW, crestMin.y + crestH);
+    const float menuW = std::clamp(baseUnit * 11.0f, 54.0f, 102.0f);
+    const float menuH = std::clamp(baseUnit * 5.0f,  26.0f, 44.0f);
+    ImVec2 menuMin(vpPos.x + (vpSize.x - menuW) * 0.5f, vpPos.y + baseUnit * 1.8f);
+    ImVec2 menuMax(menuMin.x + menuW, menuMin.y + menuH);
 
-    // Slightly generous tap hitbox around the top crest
-    bool pausePressed = hitRect(
-        ImVec2(crestMin.x - 10.0f, crestMin.y - 6.0f),
-        ImVec2(crestMax.x + 10.0f, crestMax.y + 10.0f)
-    );
-    DrawTopPauseCrest(drawList, crestMin, crestMax, pausePressed, alpha);
+    bool menuPressed = hitRect(ImVec2(menuMin.x - 10.0f, menuMin.y - 6.0f), ImVec2(menuMax.x + 10.0f, menuMax.y + 10.0f));
+    DrawCapsulePill(drawList, menuMin, menuMax, nullptr, labelFont, 0.0f, menuPressed, alpha);
 
-    bool openSettingsTap = pausePressed && !settingsButtonWasPressed_;
-    settingsButtonWasPressed_ = pausePressed;
+    // Crisp "||" bars centered in the top pill
+    ImVec2 mc((menuMin.x + menuMax.x) * 0.5f, (menuMin.y + menuMax.y) * 0.5f);
+    float barW = std::max(3.0f, menuH * 0.12f);
+    float barH = menuH * 0.28f;
+    float barG = barW * 1.15f;
+    ImU32 barCol = menuPressed ? ColA(255, 255, 255, 1.0f * alpha) : ColA(232, 236, 242, 0.95f * alpha);
+    drawList->AddRectFilled(ImVec2(mc.x - barG - barW, mc.y - barH), ImVec2(mc.x - barG, mc.y + barH), barCol, 1.5f);
+    drawList->AddRectFilled(ImVec2(mc.x + barG, mc.y - barH), ImVec2(mc.x + barG + barW, mc.y + barH), barCol, 1.5f);
+
+    bool openSettingsTap = menuPressed && !settingsButtonWasPressed_;
+    settingsButtonWasPressed_ = menuPressed;
     return openSettingsTap;
 }
 

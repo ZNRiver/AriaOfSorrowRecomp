@@ -103,6 +103,10 @@ bool AppConfig::LoadFromFile(const std::string& path) {
             if (in.contains("touchControlsPreview")) input.touchControlsPreview = in["touchControlsPreview"].get<bool>();
             if (in.contains("touchOpacity")) input.touchOpacity = in["touchOpacity"].get<float>();
             if (in.contains("touchScale")) input.touchScale = in["touchScale"].get<float>();
+            if (in.contains("touchDpadScale")) input.touchDpadScale = in["touchDpadScale"].get<float>();
+            if (in.contains("touchButtonsScale")) input.touchButtonsScale = in["touchButtonsScale"].get<float>();
+            if (in.contains("touchHorizontalMargin")) input.touchHorizontalMargin = in["touchHorizontalMargin"].get<float>();
+            if (in.contains("touchVerticalOffset")) input.touchVerticalOffset = in["touchVerticalOffset"].get<float>();
             if (in.contains("bindings") && in["bindings"].is_object()) {
                 for (auto it = in["bindings"].begin(); it != in["bindings"].end(); ++it) {
                     ActionBinding b;
@@ -166,6 +170,10 @@ bool AppConfig::SaveToFile(const std::string& path) const {
         { "touchControlsPreview",    input.touchControlsPreview },
         { "touchOpacity",            input.touchOpacity },
         { "touchScale",              input.touchScale },
+        { "touchDpadScale",          input.touchDpadScale },
+        { "touchButtonsScale",       input.touchButtonsScale },
+        { "touchHorizontalMargin",   input.touchHorizontalMargin },
+        { "touchVerticalOffset",     input.touchVerticalOffset },
         { "bindings",                bindingsJson }
     };
 

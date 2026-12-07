@@ -64,12 +64,16 @@ struct InputConfig {
     float leftStickDeadzone = 0.22f;
     bool leftStickAsDpad    = true;
     bool rumbleEnabled      = true;
-    // Adaptive mobile touch controls (SotN Mobile style)
+    // Adaptive mobile touch controls (classic GBA ergonomic layout)
     bool touchControlsEnabled    = true;
     bool showTouchWithController = false;
     bool touchControlsPreview    = false;
-    float touchOpacity           = 0.68f;
+    float touchOpacity           = 0.78f;
     float touchScale             = 1.00f;
+    float touchDpadScale         = 1.00f;
+    float touchButtonsScale      = 1.00f;
+    float touchHorizontalMargin  = 0.03f;
+    float touchVerticalOffset    = 0.05f;
     std::unordered_map<std::string, ActionBinding> bindings;
 };
 

@@ -166,7 +166,23 @@ void SettingsModal::RenderControlsTab(
             config.input.touchOpacity = opPct / 100.0f;
             res.configDirty = true;
         }
-        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_scale"), &config.input.touchScale, 0.70f, 1.45f, "%.2fx")) {
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_scale"), &config.input.touchScale, 0.65f, 1.50f, "%.2fx")) {
+            res.configDirty = true;
+        }
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_dpad_scale"), &config.input.touchDpadScale, 0.70f, 1.50f, "%.2fx")) {
+            res.configDirty = true;
+        }
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_buttons_scale"), &config.input.touchButtonsScale, 0.70f, 1.50f, "%.2fx")) {
+            res.configDirty = true;
+        }
+        float marginPct = config.input.touchHorizontalMargin * 100.0f;
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_margin"), &marginPct, 0.0f, 12.0f, "%.0f%%")) {
+            config.input.touchHorizontalMargin = marginPct / 100.0f;
+            res.configDirty = true;
+        }
+        float vertPct = config.input.touchVerticalOffset * 100.0f;
+        if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_vertical"), &vertPct, 0.0f, 25.0f, "%.0f%%")) {
+            config.input.touchVerticalOffset = vertPct / 100.0f;
             res.configDirty = true;
         }
         ImGui::PopItemWidth();

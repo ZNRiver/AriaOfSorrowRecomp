@@ -40,6 +40,7 @@ private:
     bool running_ = false;
     bool settingsOpen_ = false;
 
+    std::string configPath_;
     std::string captureDir_;
     int captureStage_ = 0;
     int captureFrames_ = 0;

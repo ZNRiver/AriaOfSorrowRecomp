@@ -35,13 +35,19 @@ App::~App() {
 }
 
 bool App::Initialize() {
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
+#endif
     config_ = AppConfig::CreateDefault();
+    configPath_ = GameIdentity::ConfigFilePath;
 #ifdef __ANDROID__
     if (const char* internalDir = SDL_AndroidGetInternalStoragePath()) {
+        configPath_ = std::string(internalDir) + "/config.json";
         config_.extractedDataPath = std::string(internalDir) + "/extracted";
     }
 #endif
-    config_.LoadFromFile(GameIdentity::ConfigFilePath);
+    config_.LoadFromFile(configPath_);
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC | SDL_INIT_TIMER) != 0) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
@@ -176,6 +182,7 @@ void App::ApplyWindowSettings() {
 
     SDL_GL_SetSwapInterval(config_.graphics.vsync ? 1 : 0);
 
+#ifndef __ANDROID__
     switch (config_.graphics.windowMode) {
         case WindowMode::Windowed:
             SDL_SetWindowFullscreen(window_, 0);
@@ -192,6 +199,7 @@ void App::ApplyWindowSettings() {
             SDL_SetWindowFullscreen(window_, SDL_WINDOW_FULLSCREEN);
             break;
     }
+#endif
 }
 
 int App::Run() {
@@ -222,7 +230,7 @@ int App::Run() {
             touchControls_.ProcessEvent(event);
 
             if (input_.ProcessEvent(event, config_.input)) {
-                config_.SaveToFile(GameIdentity::ConfigFilePath);
+                config_.SaveToFile(configPath_);
                 continue;
             }
 
@@ -244,7 +252,7 @@ int App::Run() {
                     config_.graphics.windowMode = (config_.graphics.windowMode == WindowMode::Windowed)
                         ? WindowMode::Borderless : WindowMode::Windowed;
                     ApplyWindowSettings();
-                    config_.SaveToFile(GameIdentity::ConfigFilePath);
+                    config_.SaveToFile(configPath_);
                 } else if (hooks_.IsGameRunning() && !settingsOpen_) {
                     if (sc == SDL_SCANCODE_F8) {
                         hooks_.ResetGame();
@@ -317,7 +325,7 @@ int App::Run() {
                 LaunchGameWithHint();
             }
             if (launcherActions.configDirty) {
-                config_.SaveToFile(GameIdentity::ConfigFilePath);
+                config_.SaveToFile(configPath_);
             }
 #endif
         }
@@ -342,7 +350,7 @@ int App::Run() {
         if (settingsOpen_) {
             SettingsResult sRes = settingsModal_.Render(config_, localization_, input_, hooks_, theme_);
             if (sRes.graphicsChanged) ApplyWindowSettings();
-            if (sRes.configDirty)     config_.SaveToFile(GameIdentity::ConfigFilePath);
+            if (sRes.configDirty)     config_.SaveToFile(configPath_);
             if (sRes.requestResetGame) {
                 hooks_.ResetGame();
                 ShowNotification(localization_.Get("notification.game_reset"), 2.5f);
@@ -451,7 +459,7 @@ int App::Run() {
 void App::Shutdown() {
     if (!initialized_) return;
 
-    config_.SaveToFile(GameIdentity::ConfigFilePath);
+    config_.SaveToFile(configPath_);
     hooks_.ShutdownGame();
     input_.Shutdown();
     backgroundTexture_.Destroy();

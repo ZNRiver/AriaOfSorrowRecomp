@@ -6,9 +6,7 @@
 #include <vector>
 #elif defined(__ANDROID__)
 #include <SDL.h>
-#include <cctype>
-#include <filesystem>
-#include <vector>
+#include <jni.h>
 #else
 #include <array>
 #include <cstdio>
@@ -82,30 +80,40 @@ std::optional<std::string> OpenNativeFileDialog(
     const std::string& /*filterLabel*/,
     const std::string& /*filterPattern*/
 ) {
-    namespace fs = std::filesystem;
-    std::vector<fs::path> searchDirs;
-    if (const char* ext = SDL_AndroidGetExternalStoragePath()) {
-        searchDirs.emplace_back(ext);
-    }
-    if (const char* internal = SDL_AndroidGetInternalStoragePath()) {
-        searchDirs.emplace_back(internal);
-    }
-    searchDirs.emplace_back("/sdcard/Download");
-    searchDirs.emplace_back("/sdcard/ROMs");
+    JNIEnv* env = reinterpret_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    jobject activity = reinterpret_cast<jobject>(SDL_AndroidGetActivity());
+    if (!env || !activity) return std::nullopt;
 
-    for (const auto& dir : searchDirs) {
-        std::error_code ec;
-        if (!fs::exists(dir, ec) || !fs::is_directory(dir, ec)) continue;
-        for (const auto& entry : fs::directory_iterator(dir, ec)) {
-            if (!entry.is_regular_file(ec)) continue;
-            auto extStr = entry.path().extension().string();
-            for (auto& ch : extStr) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-            if (extStr == ".gba") {
-                return entry.path().string();
-            }
-        }
+    jclass clazz = env->GetObjectClass(activity);
+    if (!clazz) {
+        env->DeleteLocalRef(activity);
+        return std::nullopt;
     }
-    return std::nullopt;
+
+    jmethodID mid = env->GetStaticMethodID(clazz, "openRomPickerBlocking", "()Ljava/lang/String;");
+    if (!mid) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->DeleteLocalRef(clazz);
+        env->DeleteLocalRef(activity);
+        return std::nullopt;
+    }
+
+    jstring jResult = reinterpret_cast<jstring>(env->CallStaticObjectMethod(clazz, mid));
+    std::string result;
+    if (jResult) {
+        const char* chars = env->GetStringUTFChars(jResult, nullptr);
+        if (chars) {
+            result = chars;
+            env->ReleaseStringUTFChars(jResult, chars);
+        }
+        env->DeleteLocalRef(jResult);
+    }
+
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->DeleteLocalRef(clazz);
+    env->DeleteLocalRef(activity);
+
+    return result.empty() ? std::nullopt : std::optional<std::string>(result);
 }
 
 #else

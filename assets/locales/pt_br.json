@@ -9,10 +9,12 @@
     "launcher.extracting": "Recompilando ARM/Thumb -> x86_64...",
     "launcher.play": "Jogar",
     "launcher.selected_file": "ROM selecionada",
+    "launcher.target": "Alvo de Recompilação",
     "launcher.language": "Idioma",
     "launcher.exit": "Sair",
 
     "notification.f1_settings": "Pressione F1 a qualquer momento para abrir Configurações e Controles",
+    "notification.wasm_generated": "Projeto WASM gerado em extracted/wasm_generated/ (apenas menu F1, sem launcher)",
     "notification.game_reset": "Jogo resetado.",
 
     "game.reset": "Resetar Jogo (F8)",
@@ -37,6 +39,7 @@
     "settings.controls.press_prompt": "Aguardando entrada... Pressione ESC para cancelar.",
     "settings.controls.reset": "Restaurar Controles",
 
+    "settings.graphics.backend": "Backend Gráfico",
     "settings.graphics.window_mode": "Modo de Janela",
     "settings.graphics.mode_windowed": "Janela",
     "settings.graphics.mode_borderless": "Tela Cheia sem Bordas",
@@ -63,6 +66,7 @@
     "settings.general.pause_menu": "Pausar jogo com o menu aberto",
     "settings.general.enable_recomp": "Usar Código Nativo x86_64 Recompilado",
     "settings.general.extracted_path": "Pasta de Dados Recompilados",
+    "settings.general.wasm_note": "O alvo WASM inclui apenas o menu F1 (sem launcher).",
     "settings.general.reset_all": "Restaurar Tudo",
 
     "input.action.up": "D-Pad Cima",

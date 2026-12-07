@@ -9,10 +9,12 @@
     "launcher.extracting": "Recompiling ARM/Thumb -> x86_64...",
     "launcher.play": "Play",
     "launcher.selected_file": "Selected ROM",
+    "launcher.target": "Recompile Target",
     "launcher.language": "Language",
     "launcher.exit": "Exit",
 
     "notification.f1_settings": "Press F1 at any time to open Settings & Controls",
+    "notification.wasm_generated": "WASM project generated in extracted/wasm_generated/ (F1 menu only, no launcher)",
     "notification.game_reset": "Game reset.",
 
     "game.reset": "Reset Game (F8)",
@@ -37,6 +39,7 @@
     "settings.controls.press_prompt": "Listening for input... Press ESC to cancel.",
     "settings.controls.reset": "Reset Controls",
 
+    "settings.graphics.backend": "Graphics Backend",
     "settings.graphics.window_mode": "Window Mode",
     "settings.graphics.mode_windowed": "Windowed",
     "settings.graphics.mode_borderless": "Borderless Fullscreen",
@@ -63,6 +66,7 @@
     "settings.general.pause_menu": "Pause game while Settings is open",
     "settings.general.enable_recomp": "Use Static Recompiled Native x86_64 Code",
     "settings.general.extracted_path": "Recompiled Data Directory",
+    "settings.general.wasm_note": "WASM target includes only the F1 Settings menu (no launcher).",
     "settings.general.reset_all": "Reset All Settings",
 
     "input.action.up": "D-Pad Up",

@@ -11,6 +11,18 @@ enum class WindowMode {
     Fullscreen = 2
 };
 
+enum class GraphicsBackend {
+    OpenGL = 0,
+    Vulkan = 1,
+    DX11   = 2, // Windows only
+    DX12   = 3  // Windows only
+};
+
+enum class RecompTarget {
+    NativeHost = 0, // Current host OS only (no Windows <-> Linux cross-target)
+    Wasm       = 1  // WebAssembly (F1 Settings menu only, no launcher)
+};
+
 enum class AspectMode {
     Fit = 0,          // 3:2 GBA aspect ratio
     IntegerScale = 1, // Pixel-perfect integer scaling
@@ -25,6 +37,7 @@ enum class BackgroundEffectType {
 };
 
 struct GraphicsConfig {
+    GraphicsBackend backend = GraphicsBackend::OpenGL;
     WindowMode windowMode = WindowMode::Windowed;
     int width = 1280;
     int height = 720;
@@ -61,6 +74,7 @@ struct SystemConfig {
 
 struct AppConfig {
     std::string language = "en";
+    RecompTarget target = RecompTarget::NativeHost;
     std::string selectedPackagePath;
     std::string extractedDataPath;
     GraphicsConfig graphics;
@@ -68,6 +82,7 @@ struct AppConfig {
     InputConfig input;
     SystemConfig system;
 
+    static const char* GetNativeHostLabel();
     static AppConfig CreateDefault();
     bool LoadFromFile(const std::string& path);
     bool SaveToFile(const std::string& path) const;

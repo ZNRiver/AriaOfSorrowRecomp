@@ -19,6 +19,7 @@ struct ExtractionStatus {
     bool running    = false;
     bool finished   = false;
     bool succeeded  = false;
+    RecompTarget target = RecompTarget::NativeHost;
     float progress  = 0.0f;
     std::string message;
 };
@@ -37,10 +38,10 @@ public:
 
     bool HasExtractedGameFiles(const std::string& extractedDir) const;
     bool ValidatePackage(const std::string& packagePath, std::string& outError) const;
-    void StartExtraction(const std::string& packagePath, const std::string& extractedDir);
+    void StartExtraction(const std::string& packagePath, const std::string& extractedDir, RecompTarget target = RecompTarget::NativeHost);
 
     ExtractionStatus GetExtractionStatus() const;
-    bool ConsumeExtractionSuccess();
+    bool ConsumeExtractionSuccess(RecompTarget* outTarget = nullptr);
 
     bool LaunchGame(const AppConfig& config);
     void TickGame(const AppConfig& config, const InputManager& input, bool paused);
@@ -59,6 +60,7 @@ private:
     std::atomic<bool> running_{ false };
     std::atomic<bool> finished_{ false };
     std::atomic<bool> succeeded_{ false };
+    std::atomic<int> lastTarget_{ static_cast<int>(RecompTarget::NativeHost) };
     std::atomic<float> progress_{ 0.0f };
     std::string statusMessage_;
 

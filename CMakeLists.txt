@@ -68,9 +68,10 @@ set(AOS_SOURCES
     src/ui/screens/launcher_screen.cpp
     src/ui/screens/settings_modal.cpp
 
-    # Built-in GBA ARM/Thumb -> x86_64 Static Recompiler
+    # Built-in GBA ARM/Thumb -> x86_64 Static Recompiler & WASM C++20 Codegen
     recompiler/rom_analyzer.cpp
     recompiler/arm_thumb_to_x64.cpp
+    recompiler/arm_thumb_codegen.cpp
 
     # Native GBA Runtime (CPU, PPU, APU, Bus, BIOS, AOT Loader)
     runtime/aot_loader.cpp

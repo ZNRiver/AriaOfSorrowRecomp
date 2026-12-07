@@ -10,6 +10,16 @@ namespace aos {
 
 using json = nlohmann::json;
 
+const char* AppConfig::GetNativeHostLabel() {
+#ifdef _WIN32
+    return "Windows (Native)";
+#elif defined(__APPLE__)
+    return "macOS (Native)";
+#else
+    return "Linux (Native)";
+#endif
+}
+
 AppConfig AppConfig::CreateDefault() {
     AppConfig cfg;
     cfg.language.clear(); // Auto-detect PC OS language on first run
@@ -45,11 +55,20 @@ bool AppConfig::LoadFromFile(const std::string& path) {
         file >> j;
 
         if (j.contains("language")) language = j["language"].get<std::string>();
+        if (j.contains("target")) target = static_cast<RecompTarget>(j["target"].get<int>());
         if (j.contains("selectedPackagePath")) selectedPackagePath = j["selectedPackagePath"].get<std::string>();
         if (j.contains("extractedDataPath")) extractedDataPath = j["extractedDataPath"].get<std::string>();
 
         if (j.contains("graphics")) {
             const auto& g = j["graphics"];
+            if (g.contains("backend")) {
+                graphics.backend = static_cast<GraphicsBackend>(g["backend"].get<int>());
+#ifndef _WIN32
+                if (graphics.backend == GraphicsBackend::DX11 || graphics.backend == GraphicsBackend::DX12) {
+                    graphics.backend = GraphicsBackend::OpenGL;
+                }
+#endif
+            }
             if (g.contains("windowMode")) graphics.windowMode = static_cast<WindowMode>(g["windowMode"].get<int>());
             if (g.contains("width")) graphics.width = g["width"].get<int>();
             if (g.contains("height")) graphics.height = g["height"].get<int>();
@@ -97,10 +116,12 @@ bool AppConfig::LoadFromFile(const std::string& path) {
 bool AppConfig::SaveToFile(const std::string& path) const {
     json j;
     j["language"] = language;
+    j["target"] = static_cast<int>(target);
     j["selectedPackagePath"] = selectedPackagePath;
     j["extractedDataPath"] = extractedDataPath;
 
     j["graphics"] = {
+        { "backend",           static_cast<int>(graphics.backend) },
         { "windowMode",        static_cast<int>(graphics.windowMode) },
         { "width",             graphics.width },
         { "height",            graphics.height },

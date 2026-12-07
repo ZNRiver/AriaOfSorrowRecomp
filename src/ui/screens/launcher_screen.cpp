@@ -168,7 +168,7 @@ LauncherActions LauncherScreen::Render(
                 config.selectedPackagePath = *picked;
                 errorMessage_.clear();
                 actions.configDirty = true;
-                hooks.StartExtraction(config.selectedPackagePath, config.extractedDataPath);
+                hooks.StartExtraction(config.selectedPackagePath, config.extractedDataPath, config.target);
             }
         }
     } else {
@@ -192,10 +192,40 @@ LauncherActions LauncherScreen::Render(
             std::string err;
             if (hooks.ValidatePackage(config.selectedPackagePath, err)) {
                 errorMessage_.clear();
-                hooks.StartExtraction(config.selectedPackagePath, config.extractedDataPath);
+                hooks.StartExtraction(config.selectedPackagePath, config.extractedDataPath, config.target);
             } else {
                 errorMessage_ = err;
             }
+        }
+    }
+
+    // Bottom-Left: Recompile Target switcher (Current OS Native <-> WebAssembly)
+    if (!modalOpen) {
+        constexpr float targetW = 250.0f;
+        constexpr float targetH = 46.0f;
+        constexpr float leftMargin = 28.0f;
+        constexpr float bottomMargin = 24.0f;
+        float labelH = theme.FontSmall()->FontSize + 6.0f;
+        float startY = vpPos.y + vpSize.y - bottomMargin - targetH - labelH;
+
+        widgets::DrawTextWithShadow(
+            dl,
+            theme.FontSmall(),
+            theme.FontSmall()->FontSize,
+            ImVec2(vpPos.x + leftMargin, startY),
+            loc.Tr("launcher.target"),
+            c.textMuted,
+            c.textShadow
+        );
+
+        std::string targetLabel = (config.target == RecompTarget::Wasm)
+            ? "WebAssembly (WASM)"
+            : AppConfig::GetNativeHostLabel();
+
+        ImGui::SetCursorScreenPos(ImVec2(vpPos.x + leftMargin, startY + labelH));
+        if (widgets::OrnateButton("##btn_toggle_target", targetLabel.c_str(), ImVec2(targetW, targetH), theme, true, config.target == RecompTarget::Wasm)) {
+            config.target = (config.target == RecompTarget::NativeHost) ? RecompTarget::Wasm : RecompTarget::NativeHost;
+            actions.configDirty = true;
         }
     }
 

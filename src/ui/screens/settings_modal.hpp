@@ -34,6 +34,7 @@ public:
     );
 
     void ResetTab() { activeTab_ = Tab::Controls; }
+    void SetTab(Tab t) { activeTab_ = t; }
 
 private:
     void RenderControlsTab(AppConfig& config, const Localization& loc, InputManager& input, const Theme& theme, SettingsResult& res);

@@ -228,6 +228,35 @@ void SettingsModal::RenderGraphicsTab(
 ) {
     ImGui::PushItemWidth(300.0f);
 
+    // Graphics Backend (platform-aware: DX11/DX12 only appear on Windows)
+    struct BackendOption { GraphicsBackend value; const char* label; };
+    static constexpr BackendOption kBackends[] = {
+        { GraphicsBackend::OpenGL, "OpenGL" },
+        { GraphicsBackend::Vulkan, "Vulkan" },
+#ifdef _WIN32
+        { GraphicsBackend::DX11,   "DirectX 11" },
+        { GraphicsBackend::DX12,   "DirectX 12" },
+#endif
+    };
+    const char* currentBackendLabel = kBackends[0].label;
+    for (const auto& opt : kBackends) {
+        if (opt.value == config.graphics.backend) {
+            currentBackendLabel = opt.label;
+            break;
+        }
+    }
+    if (ImGui::BeginCombo(loc.Tr("settings.graphics.backend"), currentBackendLabel)) {
+        for (const auto& opt : kBackends) {
+            bool selected = (opt.value == config.graphics.backend);
+            if (ImGui::Selectable(opt.label, selected)) {
+                config.graphics.backend = opt.value;
+                res.configDirty = true;
+                res.graphicsChanged = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+
     const char* windowModes[] = {
         loc.Tr("settings.graphics.mode_windowed"),
         loc.Tr("settings.graphics.mode_borderless"),
@@ -372,6 +401,25 @@ void SettingsModal::RenderGeneralTab(
     }
     ImGui::PopItemWidth();
 
+#ifndef __EMSCRIPTEN__
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    std::string targetLabel = (config.target == RecompTarget::Wasm)
+        ? "WebAssembly (WASM)"
+        : AppConfig::GetNativeHostLabel();
+    ImGui::TextColored(c.textMuted, "%s:", loc.Tr("launcher.target"));
+    ImGui::SameLine();
+    if (widgets::OrnateButton("##btn_settings_target", targetLabel.c_str(), ImVec2(240.0f, 36.0f), theme, true, config.target == RecompTarget::Wasm)) {
+        config.target = (config.target == RecompTarget::NativeHost) ? RecompTarget::Wasm : RecompTarget::NativeHost;
+        res.configDirty = true;
+    }
+    if (config.target == RecompTarget::Wasm) {
+        ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.general.wasm_note"));
+    }
+#endif
+
     if (hooks.IsGameRunning()) {
         ImGui::Spacing();
         ImGui::Separator();
@@ -380,11 +428,13 @@ void SettingsModal::RenderGeneralTab(
         if (widgets::OrnateButton("##btn_resetgame", loc.Tr("game.reset"), ImVec2(200.0f, 38.0f), theme)) {
             res.requestResetGame = true;
         }
+#ifndef __EMSCRIPTEN__
         ImGui::SameLine();
         if (widgets::OrnateButton("##btn_return_launcher", loc.Tr("game.return_launcher"), ImVec2(240.0f, 38.0f), theme)) {
             res.requestReturnToLauncher = true;
             res.closed = true;
         }
+#endif
     }
 
     ImGui::Spacing();

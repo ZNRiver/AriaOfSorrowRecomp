@@ -89,11 +89,14 @@ bool App::Initialize() {
     LoadBackgroundTexture();
     ApplyWindowSettings();
 
-    // Auto-launch Aria of Sorrow directly if already extracted/recompiled
-    // (In --capture-screenshots mode, start on Launcher first to capture launcher.png)
+    // On WebAssembly (WASM), skip the launcher completely and boot directly into the game (F1 Settings only)
+#ifdef __EMSCRIPTEN__
+    LaunchGameWithHint();
+#else
     if (captureDir_.empty() && hooks_.HasExtractedGameFiles(config_.extractedDataPath)) {
         LaunchGameWithHint();
     }
+#endif
 
     initialized_ = true;
     running_ = true;
@@ -224,9 +227,14 @@ int App::Run() {
             }
         }
 
-        // Auto-launch game immediately after extraction/recompilation finishes
-        if (hooks_.ConsumeExtractionSuccess()) {
-            LaunchGameWithHint();
+        // Auto-launch game immediately after native extraction finishes, or notify when WASM project is generated
+        RecompTarget doneTarget = RecompTarget::NativeHost;
+        if (hooks_.ConsumeExtractionSuccess(&doneTarget)) {
+            if (doneTarget == RecompTarget::Wasm) {
+                ShowNotification(localization_.Get("notification.wasm_generated"), 6.5f);
+            } else {
+                LaunchGameWithHint();
+            }
         }
 
         // Update toast timer
@@ -255,6 +263,7 @@ int App::Run() {
         if (hooks_.IsGameRunning()) {
             hooks_.RenderGame(ImGui::GetBackgroundDrawList(), vp->Pos, vp->Size, config_.graphics);
         } else {
+#ifndef __EMSCRIPTEN__
             effects_.Render(
                 ImGui::GetBackgroundDrawList(),
                 vp->Pos,
@@ -283,6 +292,7 @@ int App::Run() {
             if (launcherActions.configDirty) {
                 config_.SaveToFile(GameIdentity::ConfigFilePath);
             }
+#endif
         }
 
         if (settingsOpen_) {
@@ -357,6 +367,11 @@ int App::Run() {
                 }
             } else if (captureStage_ == 2 && captureFrames_ >= 6) {
                 SaveFramebufferPng((outDir / "settings.png").string(), fbW, fbH);
+                settingsModal_.SetTab(SettingsModal::Tab::Graphics);
+                captureStage_ = 3;
+                captureFrames_ = 0;
+            } else if (captureStage_ == 3 && captureFrames_ >= 6) {
+                SaveFramebufferPng((outDir / "graphics.png").string(), fbW, fbH);
                 running_ = false;
             }
         }

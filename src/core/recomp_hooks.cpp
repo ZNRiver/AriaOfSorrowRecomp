@@ -3,6 +3,7 @@
 #include "input/input_manager.hpp"
 
 #include "aot_loader.h"
+#include "arm_thumb_codegen.h"
 #include "arm_thumb_to_x64.h"
 #include "recomp_abi.h"
 #include "rom_analyzer.h"
@@ -77,16 +78,17 @@ bool RecompHooks::ValidatePackage(const std::string& packagePath, std::string& o
     return true;
 }
 
-void RecompHooks::StartExtraction(const std::string& packagePath, const std::string& extractedDir) {
+void RecompHooks::StartExtraction(const std::string& packagePath, const std::string& extractedDir, RecompTarget target) {
     StopWorker();
 
     running_.store(true);
     finished_.store(false);
     succeeded_.store(false);
+    lastTarget_.store(static_cast<int>(target));
     progress_.store(0.05f);
     statusMessage_.clear();
 
-    worker_ = std::thread([this, packagePath, extractedDir]() {
+    worker_ = std::thread([this, packagePath, extractedDir, target]() {
         std::error_code ec;
         fs::path outDir = PathFromUtf8(extractedDir);
         fs::path romPath = PathFromUtf8(packagePath);
@@ -136,7 +138,28 @@ void RecompHooks::StartExtraction(const std::string& packagePath, const std::str
         progress_.store(0.68f);
         if (cancelRequested_.load()) { running_.store(false); return; }
 
-        // 3. Statically recompile ARM/Thumb -> native x86_64 machine code
+        if (target == RecompTarget::Wasm) {
+            // Generate portable C++20 WebAssembly project (F1 Settings menu only, no launcher)
+            fs::path wasmGenDir = outDir / "wasm_generated";
+            fs::create_directories(wasmGenDir, ec);
+            fs::path tempRom = outDir / "wasm_input.gba";
+            {
+                std::ofstream tmpOut(tempRom, std::ios::binary | std::ios::trunc);
+                tmpOut.write(reinterpret_cast<const char*>(romBytes.data()), static_cast<std::streamsize>(romBytes.size()));
+            }
+            ::recomp::ArmThumbCodegen cppGen;
+            cppGen.GenerateAll(analyzer, funcs, PathToUtf8(wasmGenDir), PathToUtf8(tempRom), 250);
+            fs::remove(tempRom, ec);
+
+            progress_.store(1.0f);
+            succeeded_.store(true);
+            statusMessage_ = "WebAssembly C++20 project generated in extracted/wasm_generated/";
+            running_.store(false);
+            finished_.store(true);
+            return;
+        }
+
+        // 3. Statically recompile ARM/Thumb -> native x86_64 machine code for current host OS only
 #ifdef _WIN32
         constexpr auto nativeAbi = ::recomp::X64Abi::Win64;
 #else
@@ -198,13 +221,15 @@ ExtractionStatus RecompHooks::GetExtractionStatus() const {
     st.running   = running_.load();
     st.finished  = finished_.load();
     st.succeeded = succeeded_.load();
+    st.target    = static_cast<RecompTarget>(lastTarget_.load());
     st.progress  = progress_.load();
     st.message   = statusMessage_;
     return st;
 }
 
-bool RecompHooks::ConsumeExtractionSuccess() {
+bool RecompHooks::ConsumeExtractionSuccess(RecompTarget* outTarget) {
     if (finished_.load() && succeeded_.load()) {
+        if (outTarget) *outTarget = static_cast<RecompTarget>(lastTarget_.load());
         finished_.store(false);
         return true;
     }

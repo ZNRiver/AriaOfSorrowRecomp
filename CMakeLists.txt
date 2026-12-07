@@ -117,6 +117,7 @@ if(WIN32)
         NOMINMAX
         WIN32_LEAN_AND_MEAN
         _CRT_SECURE_NO_WARNINGS
+        _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
         IMGUI_DISABLE_SSE
     )
     target_link_libraries(AriaOfSorrowRecomp PRIVATE

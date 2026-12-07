@@ -28,9 +28,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build
-          key: win-x64-build-${{ hashFiles('CMakeLists.txt', 'runtime/**', 'recompiler/**', 'third_party/imgui/**') }}
+          key: win-x64-gui-${{ hashFiles('CMakeLists.txt', 'src/**', 'runtime/**', 'recompiler/**', 'third_party/imgui/**') }}
           restore-keys: |
-            win-x64-build-
+            win-x64-gui-
 
       - name: Configure with CMake + Ninja + Clang
         shell: pwsh
@@ -49,7 +49,8 @@ jobs:
         run: |
           $dist = "dist\AriaOfSorrowRecomp-windows-x64"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
-          Copy-Item "build\recomp-ariaofsorrow.exe" "$dist\"
+          Copy-Item "build\AriaOfSorrowRecomp.exe" "$dist\"
+          Copy-Item -Recurse -Force "build\assets" "$dist\assets"
           Copy-Item "README.md" "$dist\"
           Copy-Item "LICENSE" "$dist\"
           Compress-Archive -Path "$dist\*" -DestinationPath "dist\AriaOfSorrowRecomp-windows-x64.zip" -Force
@@ -76,9 +77,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build-linux
-          key: linux-x64-build-${{ hashFiles('CMakeLists.txt', 'runtime/**', 'recompiler/**', 'third_party/imgui/**') }}
+          key: linux-x64-gui-${{ hashFiles('CMakeLists.txt', 'src/**', 'runtime/**', 'recompiler/**', 'third_party/imgui/**') }}
           restore-keys: |
-            linux-x64-build-
+            linux-x64-gui-
 
       - name: Configure with CMake + Ninja + Clang
         run: |
@@ -93,9 +94,10 @@ jobs:
       - name: Package portable Linux release bundle
         run: |
           mkdir -p dist/AriaOfSorrowRecomp-linux-x64
-          cp build-linux/recomp-ariaofsorrow dist/AriaOfSorrowRecomp-linux-x64/
+          cp build-linux/AriaOfSorrowRecomp dist/AriaOfSorrowRecomp-linux-x64/
+          cp -r build-linux/assets dist/AriaOfSorrowRecomp-linux-x64/
           cp README.md LICENSE dist/AriaOfSorrowRecomp-linux-x64/
-          chmod +x dist/AriaOfSorrowRecomp-linux-x64/recomp-ariaofsorrow
+          chmod +x dist/AriaOfSorrowRecomp-linux-x64/AriaOfSorrowRecomp
           tar -czf dist/AriaOfSorrowRecomp-linux-x64.tar.gz -C dist/AriaOfSorrowRecomp-linux-x64 .
 
       - name: Upload Linux artifact

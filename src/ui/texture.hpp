@@ -1,6 +1,7 @@
 #pragma once
 
 #include <imgui.h>
+#include <cstdint>
 #include <string>
 
 namespace aos {

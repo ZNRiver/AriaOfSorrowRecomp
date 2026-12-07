@@ -7,6 +7,9 @@
 #include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl2.h>
 
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include <stb_image_write.h>
+
 #ifdef _WIN32
 #include <windows.h>
 #include <mmsystem.h>
@@ -16,6 +19,7 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <vector>
 
 namespace aos {
 
@@ -86,13 +90,33 @@ bool App::Initialize() {
     ApplyWindowSettings();
 
     // Auto-launch Aria of Sorrow directly if already extracted/recompiled
-    if (hooks_.HasExtractedGameFiles(config_.extractedDataPath)) {
+    // (In --capture-screenshots mode, start on Launcher first to capture launcher.png)
+    if (captureDir_.empty() && hooks_.HasExtractedGameFiles(config_.extractedDataPath)) {
         LaunchGameWithHint();
     }
 
     initialized_ = true;
     running_ = true;
     return true;
+}
+
+bool App::SaveFramebufferPng(const std::string& path, int width, int height) {
+    if (width <= 0 || height <= 0) return false;
+    std::vector<unsigned char> pixels(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+
+    // Flip vertically (OpenGL origin is bottom-left)
+    const size_t rowBytes = static_cast<size_t>(width) * 4u;
+    std::vector<unsigned char> flipped(pixels.size());
+    for (int y = 0; y < height; ++y) {
+        std::memcpy(
+            flipped.data() + static_cast<size_t>(y) * rowBytes,
+            pixels.data() + static_cast<size_t>(height - 1 - y) * rowBytes,
+            rowBytes
+        );
+    }
+    return stbi_write_png(path.c_str(), width, height, 4, flipped.data(), width * 4) != 0;
 }
 
 void App::ShowNotification(const std::string& message, float durationSeconds) {
@@ -301,10 +325,46 @@ int App::Run() {
         glClearColor(0.02f, 0.03f, 0.06f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+        // Optional automated pixel-perfect screenshot capture (--capture-screenshots <dir>)
+        if (!captureDir_.empty()) {
+            captureFrames_++;
+            fs::path outDir(std::u8string_view(reinterpret_cast<const char8_t*>(captureDir_.data()), captureDir_.size()));
+            std::error_code ec;
+            fs::create_directories(outDir, ec);
+
+            if (captureStage_ == 0 && captureFrames_ >= 45) {
+                SaveFramebufferPng((outDir / "launcher.png").string(), fbW, fbH);
+                captureStage_ = 1;
+                captureFrames_ = 0;
+                if (hooks_.HasExtractedGameFiles(config_.extractedDataPath)) {
+                    LaunchGameWithHint();
+                } else {
+                    settingsOpen_ = true;
+                    captureStage_ = 2;
+                }
+            } else if (captureStage_ == 1 && captureFrames_ >= 1550) {
+                // Keep toast crisp at full alpha for the gameplay/title shot
+                if (captureFrames_ == 1550) {
+                    ShowNotification(localization_.Get("notification.f1_settings"), 6.5f);
+                    toastElapsed_ = 1.0f;
+                } else if (captureFrames_ >= 1552) {
+                    SaveFramebufferPng((outDir / "gameplay.png").string(), fbW, fbH);
+                    settingsOpen_ = true;
+                    toastDuration_ = 0.0f;
+                    captureStage_ = 2;
+                    captureFrames_ = 0;
+                }
+            } else if (captureStage_ == 2 && captureFrames_ >= 6) {
+                SaveFramebufferPng((outDir / "settings.png").string(), fbW, fbH);
+                running_ = false;
+            }
+        }
+
         SDL_GL_SwapWindow(window_);
 
-        // Smooth 60Hz pacing when playing GBA (matches original hardware & APU DRC)
-        if (hooks_.IsGameRunning()) {
+        // Smooth 60Hz pacing when playing GBA (skip sleep during fast automated screenshot capture)
+        if (hooks_.IsGameRunning() && captureDir_.empty()) {
             auto frameEnd = Clock::now();
             if (frameEnd < nextFrameTime) {
                 auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(nextFrameTime - frameEnd);

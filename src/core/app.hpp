@@ -24,18 +24,24 @@ public:
     int Run();
     void Shutdown();
 
+    void SetScreenshotCaptureDir(const std::string& dir) { captureDir_ = dir; }
     void ShowNotification(const std::string& message, float durationSeconds = 6.5f);
 
 private:
     void ApplyWindowSettings();
     void LoadBackgroundTexture();
     void LaunchGameWithHint();
+    static bool SaveFramebufferPng(const std::string& path, int width, int height);
 
     SDL_Window* window_ = nullptr;
     SDL_GLContext glContext_ = nullptr;
     bool initialized_ = false;
     bool running_ = false;
     bool settingsOpen_ = false;
+
+    std::string captureDir_;
+    int captureStage_ = 0;
+    int captureFrames_ = 0;
 
     std::string toastMessage_;
     float toastElapsed_  = 0.0f;

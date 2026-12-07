@@ -1,27 +1,135 @@
+<div align="center">
+
 # AriaOfSorrowRecomp
 
-Native PC static recompilation of **Castlevania: Aria of Sorrow (GBA)** in **C++20 + CMake**, featuring a unified gothic launcher, built-in ARM/Thumb -> x86_64 static recompiler, native GBA runtime, controller support, and multi-language UI.
+**Native PC Static Recompilation of *Castlevania: Aria of Sorrow* (GBA)**
 
-## How to Use
+Built in **C++20 + CMake** with a unified gothic **Solar Eclipse** launcher, built-in **ARM/Thumb → x86_64** static recompiler, native GBA runtime, full controller support, and automatic multi-language UI.
 
-1. Launch `AriaOfSorrowRecomp.exe`.
-2. Click **Select File** and choose your legally obtained *Castlevania: Aria of Sorrow* (`.gba`) ROM.
-3. Click **Extract** — the built-in static recompiler analyzes and compiles ARM/Thumb code to native x86_64 (`extracted/aria_of_sorrow.aot`) and **automatically launches the game**.
-4. Press **`F1`** at any time to open **Settings & Controls** (Keyboard/Gamepad rebinding, Aspect Ratio, Pixel-Perfect/Linear filter, Audio, Language).
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://isocpp.org/)
+[![CMake](https://img.shields.io/badge/CMake-3.20%2B-064F8C.svg)](https://cmake.org/)
+[![SDL2 + OpenGL 3.3](https://img.shields.io/badge/Graphics-SDL2%20%2B%20OpenGL%203.3-5586A4.svg)](https://www.libsdl.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7EB5E8.svg)](LICENSE)
 
-## Hotkeys
+</div>
 
-- **`F1`** / **`Esc`** — Open / Close Settings & Controls
-- **`F8`** — Reset Game
-- **`F11`** — Toggle Borderless Fullscreen
+---
+
+## Screenshots
+
+### Gothic Launcher & Built-in Static Recompiler
+*Ayami Kojima key art, Solar Eclipse Lunar Silver & Ice-Blue theme, drifting spectral soul wisps, automatic OS language detection, and one-click `.gba` ROM extraction & recompilation.*
+
+![AriaOfSorrowRecomp Launcher](docs/screenshots/launcher.png)
+
+### Native Runtime & In-Game `F1` Notification
+*Auto-launches directly into Castlevania: Aria of Sorrow after extraction (and on every subsequent startup), with crisp pixel-perfect 3:2 scaling, native GBA APU audio, and a non-intrusive top-center `F1` hint toast.*
+
+![AriaOfSorrowRecomp Gameplay](docs/screenshots/gameplay.png)
+
+### In-Game Settings & Controller Configuration (`F1`)
+*Matching Eclipse-Blue modal overlay with live `SDL_GameController` detection, interactive Keyboard & Gamepad rebinding, analog stick deadzone & D-Pad emulation, vibration test, graphics & aspect ratio options, audio volume, and language switching.*
+
+![AriaOfSorrowRecomp Settings](docs/screenshots/settings.png)
+
+---
+
+## Features
+
+- **Unified GUI-First Workflow (No CLI Needed)**
+  - Launch `AriaOfSorrowRecomp.exe`, pick your own *Castlevania: Aria of Sorrow* `.gba` ROM (supports Unicode/accented filenames like `Ária da Tristeza...`), and click **Extract**.
+  - The built-in **ARM/Thumb → x86_64** static recompiler analyzes control flow, compiles native x86_64 machine code into `extracted/aria_of_sorrow.aot`, and **automatically launches the game**.
+  - Subsequent launches go straight into the game with automatic native SRAM saving (`extracted/aria_of_sorrow.sav`).
+- **Authentic *Aria of Sorrow* Visual Identity**
+  - Solar Eclipse Midnight Navy (`#090E1B`), Lunar Ice-Blue/Silver (`#7EB5E8`), and Deep Eclipse Sapphire (`#2B527A`) palette.
+  - Configurable background effects (`Spectral Soul Wisps`, `Castle Dust`, `Lunar Snow`, `None`), vignette darkness, and subtle mouse parallax.
+- **Full Keyboard & Controller Support (`SDL_GameController`)**
+  - Automatic hot-plugging for Xbox, PlayStation, Switch Pro, and generic gamepads.
+  - Interactive live rebinding for every GBA button, Left Stick as D-Pad, configurable deadzone, and haptic rumble test.
+- **Automatic OS Language Detection (7 Languages)**
+  - Automatically detects your PC's system language on first run (`Português (BR)`, `English`, `Deutsch`, `Español`, `Français`, `Italiano`, `日本語`), with instant live switching via the upward-opening language dropdown or Settings menu.
+- **Video & Audio**
+  - **Aspect Ratio**: `Fit (3:2 Original)`, `Integer Scale (Pixel Perfect)`, or `Stretch`.
+  - **Filtering**: Crisp nearest-neighbor pixel art (default) or smooth linear filtering.
+  - **Window Modes**: Windowed, Borderless Fullscreen (`F11`), and Fullscreen with VSync and smooth 60Hz pacing.
+  - **Native GBA APU Audio**: Cycle-locked audio with Master Volume and Mute controls.
+
+---
+
+## Controls
+
+Default bindings match the authentic physical Game Boy Advance layout of *Castlevania: Aria of Sorrow* (**B** on the left, **A** on the right). Every binding can be customized at any time via **`F1` → Controls**.
+
+| In-Game Action | GBA Button | Keyboard | Controller (Xbox / PlayStation) |
+| --- | --- | --- | --- |
+| Move / Duck / Look Up | D-Pad | Arrow Keys (`↑ ↓ ← →`) | D-Pad or Left Analog Stick |
+| **Attack / Cancel** *(Up + B = Bullet Soul)* | **B** | **`Z`** | **`X` / Square** |
+| **Jump / Confirm** | **A** | **`X`** | **`A` / Cross** |
+| **Backdash** *(Grave Keeper / Movement)* | **L** | **`A`** | **`LB` / `L1`** |
+| **Guardian Soul** *(Blue Soul)* | **R** | **`S`** | **`RB` / `R1`** |
+| **Status / Equipment / Souls Menu** | **Start** | **`Enter`** | **`Start` / `Options`** |
+| **Castle Map** | **Select** | **`Backspace`** | **`Back` / `Select`** |
+
+### System Hotkeys
+
+| Key | Action |
+| --- | --- |
+| **`F1`** / **`Esc`** | Open / Close Settings & Controls |
+| **`F8`** | Reset Game |
+| **`F11`** | Toggle Borderless Fullscreen |
+
+---
+
+## Getting Started
+
+1. Build `AriaOfSorrowRecomp` (see below) or download a release.
+2. Run **`AriaOfSorrowRecomp.exe`**.
+3. Click **Select File** and select your legally obtained *Castlevania: Aria of Sorrow* (`.gba`) ROM.
+4. Click **Extract** — the recompiler builds `extracted/aria_of_sorrow.aot` and immediately launches the game.
+5. Press **`F1`** at any time to adjust Controls, Graphics, Audio, or Language.
+
+---
 
 ## Building from Source
 
+### Prerequisites
+- **CMake** 3.20+
+- **C++20 compiler** (Visual Studio 2022/2026 MSVC on Windows, or GCC/Clang on Linux)
+- **Ninja** (recommended) and **Git**
+
+Dependencies (`SDL2`, `nlohmann/json`, `stb`) are fetched automatically via `CMake FetchContent`, and `Dear ImGui` is bundled in `third_party/imgui`.
+
+### Build (Ninja Release)
 ```powershell
 cmake --preset ninja-release
 cmake --build --preset ninja-release
 ```
 
-Dependencies (`SDL2`, `nlohmann/json`, `stb`) are fetched automatically via `CMake FetchContent`, and `Dear ImGui` is bundled in `third_party/imgui`.
+### Build (Visual Studio MSVC)
+```powershell
+cmake --preset windows-msvc
+cmake --build --preset windows-msvc-release
+```
 
-See [AGENTS.md](AGENTS.md) for the full architecture and modification guide.
+The built executable and copied `assets/` directory will be located in `build/ninja-release/` (or `build/windows-msvc/Release/`).
+
+---
+
+## Architecture Overview
+
+| Directory / File | Description |
+| --- | --- |
+| `src/core/` | Application lifecycle (`app.cpp`), JSON config (`config.cpp`), OS auto-detected localization (`localization.cpp`), and recomp runtime bridge (`recomp_hooks.cpp`). |
+| `src/input/` | SDL2 Keyboard & `SDL_GameController` manager with live interactive rebinding (`input_manager.cpp`). |
+| `src/ui/` | Aria of Sorrow theme (`theme.cpp`), OpenGL textures (`texture.cpp`), particle effects (`effects.cpp`), custom widgets (`widgets.cpp`), Launcher screen, and `F1` Settings modal. |
+| `recompiler/` | Built-in GBA ARM/Thumb control-flow analyzer (`rom_analyzer.cpp`) and native x86_64 code generator (`arm_thumb_to_x64.cpp`). |
+| `runtime/` | Native GBA hardware runtime (`gba_cpu`, `gba_ppu`, `gba_apu`, `gba_bus`, `gba_bios`) and AOT executable memory loader (`aot_loader.cpp`). |
+| `assets/` | Official key art (`textures/background.jpg`), 7 localization JSON files (`locales/`), and optional custom font overrides (`fonts/`). |
+
+For detailed modification instructions and AI-agent recipes, see [AGENTS.md](AGENTS.md).
+
+---
+
+## Legal Notice
+
+This project **does not** contain any copyrighted game assets, ROMs, or BIOS files. You must provide your own legally obtained copy of *Castlevania: Aria of Sorrow* (`.gba`) to extract and play. *Castlevania* is a registered trademark of Konami Digital Entertainment.

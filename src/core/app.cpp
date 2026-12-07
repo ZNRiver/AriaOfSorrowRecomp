@@ -36,6 +36,8 @@ App::~App() {
 }
 
 bool App::Initialize() {
+    SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0");
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
 #ifdef __ANDROID__
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
@@ -286,6 +288,19 @@ int App::Run() {
             if (toastElapsed_ >= toastDuration_) {
                 toastDuration_ = 0.0f;
                 toastMessage_.clear();
+            }
+        }
+
+        // Real-time controller hot-plug / disconnect sync (Bluetooth & USB)
+        input_.Update();
+
+        // Keep ImGui gamepad navigation active only in menus, never stealing in-game controls
+        {
+            ImGuiIO& io = ImGui::GetIO();
+            if (hooks_.IsGameRunning() && !settingsOpen_) {
+                io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+            } else {
+                io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
             }
         }
 

@@ -23,14 +23,70 @@ void InputManager::OpenFirstAvailableController() {
     int count = SDL_NumJoysticks();
     for (int i = 0; i < count; ++i) {
         if (SDL_IsGameController(i)) {
-            controller_ = SDL_GameControllerOpen(i);
-            if (controller_) {
+            SDL_GameController* gc = SDL_GameControllerOpen(i);
+            if (gc && SDL_GameControllerGetAttached(gc)) {
+                controller_ = gc;
                 SDL_Joystick* joy = SDL_GameControllerGetJoystick(controller_);
                 controllerInstanceId_ = SDL_JoystickInstanceID(joy);
                 break;
+            } else if (gc) {
+                SDL_GameControllerClose(gc);
             }
         }
     }
+}
+
+void InputManager::OpenControllerByDeviceIndex(int deviceIndex) {
+    if (deviceIndex < 0 || deviceIndex >= SDL_NumJoysticks()) return;
+    if (!SDL_IsGameController(deviceIndex)) return;
+
+    SDL_JoystickID newId = SDL_JoystickGetDeviceInstanceID(deviceIndex);
+    if (controller_ && SDL_GameControllerGetAttached(controller_) && newId == controllerInstanceId_) {
+        return;
+    }
+
+    SDL_GameController* gc = SDL_GameControllerOpen(deviceIndex);
+    if (gc && SDL_GameControllerGetAttached(gc)) {
+        CloseController();
+        controller_ = gc;
+        SDL_Joystick* joy = SDL_GameControllerGetJoystick(controller_);
+        controllerInstanceId_ = SDL_JoystickInstanceID(joy);
+    } else if (gc) {
+        SDL_GameControllerClose(gc);
+    }
+}
+
+void InputManager::SwitchToInstanceId(SDL_JoystickID instanceId) {
+    if (controller_ && SDL_GameControllerGetAttached(controller_) && controllerInstanceId_ == instanceId) {
+        return;
+    }
+    int count = SDL_NumJoysticks();
+    for (int i = 0; i < count; ++i) {
+        if (SDL_IsGameController(i) && SDL_JoystickGetDeviceInstanceID(i) == instanceId) {
+            OpenControllerByDeviceIndex(i);
+            return;
+        }
+    }
+}
+
+void InputManager::Update() {
+    SDL_GameControllerUpdate();
+
+    if (controller_ && !SDL_GameControllerGetAttached(controller_)) {
+        OpenFirstAvailableController();
+    } else if (!controller_) {
+        int count = SDL_NumJoysticks();
+        for (int i = 0; i < count; ++i) {
+            if (SDL_IsGameController(i)) {
+                OpenControllerByDeviceIndex(i);
+                if (controller_) break;
+            }
+        }
+    }
+}
+
+bool InputManager::HasController() const {
+    return controller_ != nullptr && SDL_GameControllerGetAttached(controller_) == SDL_TRUE;
 }
 
 void InputManager::CloseController() {
@@ -44,11 +100,23 @@ void InputManager::CloseController() {
 bool InputManager::ProcessEvent(const SDL_Event& event, InputConfig& config) {
     switch (event.type) {
         case SDL_CONTROLLERDEVICEADDED:
-            if (!controller_) OpenFirstAvailableController();
+            OpenControllerByDeviceIndex(event.cdevice.which);
+            return false;
+
+        case SDL_JOYDEVICEADDED:
+            if (SDL_IsGameController(event.jdevice.which)) {
+                OpenControllerByDeviceIndex(event.jdevice.which);
+            }
             return false;
 
         case SDL_CONTROLLERDEVICEREMOVED:
             if (controller_ && event.cdevice.which == controllerInstanceId_) {
+                OpenFirstAvailableController();
+            }
+            return false;
+
+        case SDL_JOYDEVICEREMOVED:
+            if (controller_ && event.jdevice.which == controllerInstanceId_) {
                 OpenFirstAvailableController();
             }
             return false;
@@ -68,10 +136,17 @@ bool InputManager::ProcessEvent(const SDL_Event& event, InputConfig& config) {
             return false;
 
         case SDL_CONTROLLERBUTTONDOWN:
+            SwitchToInstanceId(event.cbutton.which);
             if (rebinding_ && rebindGamepad_) {
                 config.bindings[rebindAction_].gamepadButton = static_cast<int>(event.cbutton.button);
                 CancelRebind();
                 return true;
+            }
+            return false;
+
+        case SDL_CONTROLLERAXISMOTION:
+            if (std::abs(event.caxis.value) > 12000) {
+                SwitchToInstanceId(event.caxis.which);
             }
             return false;
 

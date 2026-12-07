@@ -166,8 +166,9 @@ bool TouchControls::ShouldShow(const InputConfig& cfg, bool hasController) {
     if (!cfg.touchControlsEnabled) return false;
     return !hasController || cfg.showTouchWithController;
 #else
-    if (!cfg.touchControlsPreview) return false;
-    return !hasController || cfg.showTouchWithController;
+    (void)cfg;
+    (void)hasController;
+    return false;
 #endif
 }
 

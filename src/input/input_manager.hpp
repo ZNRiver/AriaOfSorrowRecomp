@@ -28,6 +28,7 @@ public:
 
     void Initialize();
     void Shutdown();
+    void Update();
 
     bool ProcessEvent(const SDL_Event& event, InputConfig& config);
 
@@ -43,7 +44,7 @@ public:
     const std::string& RebindingAction() const { return rebindAction_; }
     bool IsRebindingGamepad() const { return rebindGamepad_; }
 
-    bool HasController() const { return controller_ != nullptr; }
+    bool HasController() const;
     std::string GetControllerName() const;
     void TestRumble(const InputConfig& config);
 
@@ -53,6 +54,8 @@ public:
 
 private:
     void OpenFirstAvailableController();
+    void OpenControllerByDeviceIndex(int deviceIndex);
+    void SwitchToInstanceId(SDL_JoystickID instanceId);
     void CloseController();
     static float ApplyDeadzone(int16_t rawValue, float deadzone);
 

@@ -153,13 +153,14 @@ void SettingsModal::RenderControlsTab(
     const bool showTouchPrimary = false;
 #endif
 
+#ifdef __ANDROID__
     if (showTouchPrimary) {
         ImGui::TextColored(c.goldBorder, "%s", loc.Tr("settings.controls.touch_mode_title"));
         ImGui::TextWrapped("%s", loc.Tr("settings.controls.touch_mode_hint"));
         ImGui::Spacing();
     }
 
-    if (showTouchPrimary || config.input.touchControlsPreview) {
+    if (showTouchPrimary) {
         ImGui::PushItemWidth(260.0f);
         float opPct = config.input.touchOpacity * 100.0f;
         if (ImGui::SliderFloat(loc.Tr("settings.controls.touch_opacity"), &opPct, 15.0f, 100.0f, "%.0f%%")) {
@@ -188,7 +189,6 @@ void SettingsModal::RenderControlsTab(
         ImGui::PopItemWidth();
     }
 
-#ifdef __ANDROID__
     if (ImGui::Checkbox(loc.Tr("settings.controls.touch_enable"), &config.input.touchControlsEnabled)) {
         res.configDirty = true;
     }
@@ -205,10 +205,6 @@ void SettingsModal::RenderControlsTab(
             res.configDirty = true;
         }
         return;
-    }
-#else
-    if (ImGui::Checkbox(loc.Tr("settings.controls.touch_preview"), &config.input.touchControlsPreview)) {
-        res.configDirty = true;
     }
 #endif
 

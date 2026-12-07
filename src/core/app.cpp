@@ -374,6 +374,7 @@ int App::Run() {
             }
         }
 
+        bool pendingImportSave = false;
         if (settingsOpen_) {
             SettingsResult sRes = settingsModal_.Render(config_, localization_, input_, hooks_, theme_);
             if (sRes.graphicsChanged) ApplyWindowSettings();
@@ -386,10 +387,7 @@ int App::Run() {
                 hooks_.ShutdownGame();
             }
             if (sRes.requestImportSave) {
-                auto picked = OpenNativeFileDialog("Import Save (.sav)", "GBA Save Files", "*.sav");
-                if (picked && hooks_.ImportSaveFile(*picked)) {
-                    ShowNotification(localization_.Get("notification.save_imported"), 3.5f);
-                }
+                pendingImportSave = true;
             }
             if (sRes.closed) settingsOpen_ = false;
         }
@@ -462,6 +460,16 @@ int App::Run() {
         }
 
         SDL_GL_SwapWindow(window_);
+
+        // Run blocking native file picker safely BETWEEN frames (prevents Android EGL/viewport cut-off)
+        if (pendingImportSave) {
+            auto picked = OpenNativeFileDialog("Import Save (.sav)", "GBA Save Files", "*.sav");
+            SDL_GL_MakeCurrent(window_, glContext_);
+            SDL_PumpEvents();
+            if (picked && hooks_.ImportSaveFile(*picked)) {
+                ShowNotification(localization_.Get("notification.save_imported"), 3.5f);
+            }
+        }
 
         // Smooth 60Hz pacing when playing GBA (skip sleep during fast automated screenshot capture)
         if (hooks_.IsGameRunning() && captureDir_.empty()) {

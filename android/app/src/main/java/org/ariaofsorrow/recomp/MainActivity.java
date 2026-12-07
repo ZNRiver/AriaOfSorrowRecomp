@@ -48,6 +48,13 @@ public class MainActivity extends SDLActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        enableImmersiveFullscreen();
+    }
+
+    @Override
     protected void onDestroy() {
         if (sInstance == this) {
             sInstance = null;
@@ -181,6 +188,14 @@ public class MainActivity extends SDLActivity {
                     pickerLatch = null;
                 }
             }
+            // Restore locked Landscape & edge-to-edge immersive mode immediately after picker closes
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                    enableImmersiveFullscreen();
+                }
+            });
         }
     }
 

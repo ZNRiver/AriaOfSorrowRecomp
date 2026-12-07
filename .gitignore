@@ -22,7 +22,10 @@ recomp_generated/
 *.gba
 *.bin
 *.sav
+*.aot
 *.ppm
+extracted/
+config.json
 recomp_config.ini
 imgui.ini
 

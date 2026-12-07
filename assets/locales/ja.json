@@ -1,0 +1,23 @@
+{
+  "code": "ja",
+  "name": "日本語",
+  "strings": {
+    "launcher.prompt_setup": "{app} には {game} のROMファイルが必要です。\n{platform} のROMを選択してリコンパイルしてください。",
+    "launcher.prompt_ready": "{game} の準備が完了しました。\nプレイを押して {app} を起動してください。",
+    "launcher.select_file": "ファイルを選択",
+    "launcher.extract": "展開",
+    "launcher.extracting": "ARM/Thumb -> x86_64 リコンパイル中...",
+    "launcher.play": "プレイ",
+    "launcher.selected_file": "選択中のROM",
+    "launcher.language": "言語",
+    "launcher.exit": "終了",
+    "notification.f1_settings": "いつでも F1 キーを押して設定・操作設定を開けます",
+    "settings.title": "設定",
+    "settings.tab.controls": "操作設定",
+    "settings.tab.graphics": "グラフィック",
+    "settings.tab.audio": "オーディオ",
+    "settings.tab.general": "一般",
+    "common.close": "閉じる",
+    "common.cancel": "キャンセル"
+  }
+}

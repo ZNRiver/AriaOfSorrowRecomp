@@ -1,0 +1,55 @@
+#pragma once
+
+#include "core/config.hpp"
+#include "core/localization.hpp"
+#include "core/recomp_hooks.hpp"
+#include "input/input_manager.hpp"
+#include "ui/effects.hpp"
+#include "ui/screens/launcher_screen.hpp"
+#include "ui/screens/settings_modal.hpp"
+#include "ui/texture.hpp"
+#include "ui/theme.hpp"
+
+#include <SDL.h>
+#include <string>
+
+namespace aos {
+
+class App {
+public:
+    App() = default;
+    ~App();
+
+    bool Initialize();
+    int Run();
+    void Shutdown();
+
+    void ShowNotification(const std::string& message, float durationSeconds = 6.5f);
+
+private:
+    void ApplyWindowSettings();
+    void LoadBackgroundTexture();
+    void LaunchGameWithHint();
+
+    SDL_Window* window_ = nullptr;
+    SDL_GLContext glContext_ = nullptr;
+    bool initialized_ = false;
+    bool running_ = false;
+    bool settingsOpen_ = false;
+
+    std::string toastMessage_;
+    float toastElapsed_  = 0.0f;
+    float toastDuration_ = 0.0f;
+
+    AppConfig config_;
+    Localization localization_;
+    InputManager input_;
+    RecompHooks hooks_;
+    Theme theme_;
+    Texture2D backgroundTexture_;
+    BackgroundEffects effects_;
+    LauncherScreen launcherScreen_;
+    SettingsModal settingsModal_;
+};
+
+} // namespace aos

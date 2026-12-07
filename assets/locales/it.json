@@ -1,0 +1,23 @@
+{
+  "code": "it",
+  "name": "Italiano",
+  "strings": {
+    "launcher.prompt_setup": "{app} richiede la ROM della tua copia di {game}.\nSeleziona il file {platform} per ricompilarlo ed estrarlo.",
+    "launcher.prompt_ready": "{game} è pronto.\nPremi Gioca per avviare {app}.",
+    "launcher.select_file": "Seleziona file",
+    "launcher.extract": "Estrai",
+    "launcher.extracting": "Ricompilazione ARM/Thumb -> x86_64...",
+    "launcher.play": "Gioca",
+    "launcher.selected_file": "ROM selezionata",
+    "launcher.language": "Lingua",
+    "launcher.exit": "Esci",
+    "notification.f1_settings": "Premi F1 in qualsiasi momento per aprire Impostazioni e Controlli",
+    "settings.title": "Impostazioni",
+    "settings.tab.controls": "Controlli",
+    "settings.tab.graphics": "Grafica",
+    "settings.tab.audio": "Audio",
+    "settings.tab.general": "Generale",
+    "common.close": "Chiudi",
+    "common.cancel": "Annulla"
+  }
+}

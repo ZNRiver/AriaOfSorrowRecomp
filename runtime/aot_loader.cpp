@@ -14,8 +14,10 @@
 #endif
 
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gba {
@@ -85,32 +87,12 @@ const RuntimeHelpers* GetRuntimeHelpers() {
     return &kHelpers;
 }
 
-bool LoadEmbeddedAotBundle() {
-#ifdef _WIN32
-    wchar_t exePath[MAX_PATH] = {};
-    if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0) return false;
-    std::ifstream in(exePath, std::ios::binary | std::ios::ate);
-#elif defined(__linux__)
-    char exePath[PATH_MAX] = {};
-    ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
-    if (len <= 0) return false;
-    exePath[len] = '\0';
-    std::ifstream in(exePath, std::ios::binary | std::ios::ate);
-#else
-    return false;
-#endif
-    if (!in.is_open()) return false;
+namespace {
 
-    std::streamsize fileSize = in.tellg();
-    if (fileSize < static_cast<std::streamsize>(sizeof(AotBundleFooter))) return false;
+bool LoadAotBundleFromStream(std::ifstream& in, uint64_t bundleOffset) {
+    UnloadEmbeddedAotBundle();
 
-    in.seekg(fileSize - static_cast<std::streamsize>(sizeof(AotBundleFooter)), std::ios::beg);
-    AotBundleFooter footer{};
-    if (!in.read(reinterpret_cast<char*>(&footer), sizeof(footer))) return false;
-    if (footer.magic != AOT_BUNDLE_MAGIC) return false;
-    if (footer.bundleOffset + footer.bundleSize > static_cast<uint64_t>(fileSize)) return false;
-
-    in.seekg(static_cast<std::streamoff>(footer.bundleOffset), std::ios::beg);
+    in.seekg(static_cast<std::streamoff>(bundleOffset), std::ios::beg);
     AotBundleHeader hdr{};
     if (!in.read(reinterpret_cast<char*>(&hdr), sizeof(hdr))) return false;
     if (hdr.magic != AOT_BUNDLE_MAGIC) return false;
@@ -194,6 +176,45 @@ bool LoadEmbeddedAotBundle() {
     g_romInfo.recompiledFunctionCount = hdr.funcCount;
     g_romInfo.recompiledInstructionCount = hdr.totalInstructions;
     return true;
+}
+
+} // namespace
+
+bool LoadAotBundleFromFile(const std::string& bundlePath) {
+    std::filesystem::path fsPath(
+        std::u8string_view(reinterpret_cast<const char8_t*>(bundlePath.data()), bundlePath.size())
+    );
+    std::ifstream in(fsPath, std::ios::binary);
+    if (!in.is_open()) return false;
+    return LoadAotBundleFromStream(in, 0);
+}
+
+bool LoadEmbeddedAotBundle() {
+#ifdef _WIN32
+    wchar_t exePath[MAX_PATH] = {};
+    if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) == 0) return false;
+    std::ifstream in(exePath, std::ios::binary | std::ios::ate);
+#elif defined(__linux__)
+    char exePath[PATH_MAX] = {};
+    ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
+    if (len <= 0) return false;
+    exePath[len] = '\0';
+    std::ifstream in(exePath, std::ios::binary | std::ios::ate);
+#else
+    return false;
+#endif
+    if (!in.is_open()) return false;
+
+    std::streamsize fileSize = in.tellg();
+    if (fileSize < static_cast<std::streamsize>(sizeof(AotBundleFooter))) return false;
+
+    in.seekg(fileSize - static_cast<std::streamsize>(sizeof(AotBundleFooter)), std::ios::beg);
+    AotBundleFooter footer{};
+    if (!in.read(reinterpret_cast<char*>(&footer), sizeof(footer))) return false;
+    if (footer.magic != AOT_BUNDLE_MAGIC) return false;
+    if (footer.bundleOffset + footer.bundleSize > static_cast<uint64_t>(fileSize)) return false;
+
+    return LoadAotBundleFromStream(in, footer.bundleOffset);
 }
 
 void UnloadEmbeddedAotBundle() {

@@ -28,7 +28,10 @@ std::string CleanAscii(const uint8_t* ptr, size_t len) {
 } // namespace
 
 bool RomAnalyzer::LoadRom(const std::string& path) {
-    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    std::filesystem::path fsPath(
+        std::u8string_view(reinterpret_cast<const char8_t*>(path.data()), path.size())
+    );
+    std::ifstream in(fsPath, std::ios::binary | std::ios::ate);
     if (!in.is_open()) return false;
     std::streamsize size = in.tellg();
     if (size < 0xC0) return false;
@@ -37,7 +40,8 @@ bool RomAnalyzer::LoadRom(const std::string& path) {
     rom_.resize(static_cast<size_t>(size));
     if (!in.read(reinterpret_cast<char*>(rom_.data()), size)) return false;
 
-    header_.filename = std::filesystem::path(path).filename().string();
+    auto u8name = fsPath.filename().u8string();
+    header_.filename.assign(reinterpret_cast<const char*>(u8name.data()), u8name.size());
     header_.romSize = static_cast<uint32_t>(rom_.size());
     header_.title = CleanAscii(rom_.data() + 0xA0, 12);
     header_.gameCode = CleanAscii(rom_.data() + 0xAC, 4);
